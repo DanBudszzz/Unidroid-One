@@ -20,4 +20,4 @@ body:
     validations: { required: true }
   - type: input
     id: phone
-    attributes: { label: Phone and Unidroid version, placeholder: "Redmi Note 12, Alpha 44, fix 1" }
+    attributes: { label: Phone and Unidroid version, placeholder: "Redmi Note 12, Alpha 45, fix 1" }

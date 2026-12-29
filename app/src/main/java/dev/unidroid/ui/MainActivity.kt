@@ -75,7 +75,7 @@ class MainActivity : Screen() {
         if (games.isEmpty()) return empty()
         val first = games.firstOrNull { it.blocker == null } ?: games[0]
         val c = Card(this, first, { f -> bar(f) }, { Games.open(this, first) }) { f -> Card.round(this, R.drawable.ic_tune, "Options for ${first.title}", f) { Games.open(this, first) } }; card = c
-        val rest = shelf(games.filter { it !== first })
+        val rest = shelf(games.filter { it !== first }); if (Verdict.asks(this, first)) rest.addView(notice(R.drawable.ic_check, "Did “${first.title}” work?", "Someone with a phone like yours may want to know.", "Say whether ${first.title} worked", if (wide) 12 else 14) { Games.open(this, first) }, 0)
         val root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.ground)) }; val strip = View(this).apply { setBackgroundColor(c.field.ground) }
         fun scroller(v: View) = ScrollView(this).apply { addView(v); isVerticalScrollBarEnabled = false; clipToPadding = false }
         val list = if (wide) scroller(rest) else scroller(column(c.view, rest))
@@ -107,9 +107,12 @@ class MainActivity : Screen() {
     }
 
     /** Games on the phone that aren't in the library: pointed out once, until someone has looked at them. */
-    private fun found(new: List<dev.unidroid.library.Finder.Found>): View = line(icon(R.drawable.ic_search, getColor(R.color.text)), column(text(if (new.size == 1) "A new game is on this phone" else "${new.size} new games are on this phone", Look.Type.ITEM, getColor(R.color.text)).apply { typeface = Look.face(600) },
-        text(new.joinToString { Games.niceTitle(it.info.title, dev.unidroid.io.GameArchive.plain(it.file.name)) }, Look.Type.SUPPORT, getColor(R.color.muted), 2).at(t = 2)).at(0, WRAP_CONTENT, 1f, l = 14), icon(R.drawable.ic_next, getColor(R.color.text))).pad(16, 14, 12, 14).apply {
-        val s = Look.shape(getColor(R.color.tonal), dp(18).toFloat()); background = Look.pressable(s, getColor(R.color.text)); isFocusable = true; contentDescription = "Look at the new games on this phone"; setOnClickListener { Games.ask(this@MainActivity) } }.at(l = 20, t = 2, r = 20, b = 14)
+    private fun found(new: List<dev.unidroid.library.Finder.Found>): View = notice(R.drawable.ic_search, if (new.size == 1) "A new game is on this phone" else "${new.size} new games are on this phone",
+        new.joinToString { Games.niceTitle(it.info.title, dev.unidroid.io.GameArchive.plain(it.file.name)) }, "Look at the new games on this phone", 2) { Games.ask(this@MainActivity) }
+
+    private fun notice(sign: Int, title: String, more: String, spoken: String, above: Int, action: () -> Unit): View = line(icon(sign, getColor(R.color.text)), column(text(title, Look.Type.ITEM, getColor(R.color.text)).apply { typeface = Look.face(600) },
+        text(more, Look.Type.SUPPORT, getColor(R.color.muted), 2).at(t = 2)).at(0, WRAP_CONTENT, 1f, l = 14), icon(R.drawable.ic_next, getColor(R.color.text))).pad(16, 14, 12, 14).apply {
+        val s = Look.shape(getColor(R.color.tonal), dp(18).toFloat()); background = Look.pressable(s, getColor(R.color.text)); isFocusable = true; contentDescription = spoken; setOnClickListener { action() } }.at(l = 20, t = above, r = 20, b = 14)
 
     private fun tile(g: GameEntry): View {
         val s = muted(state(g), 1); tiles[g.id] = s

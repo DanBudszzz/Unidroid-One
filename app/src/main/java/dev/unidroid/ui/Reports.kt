@@ -31,14 +31,17 @@ object Reports {
     /** The same thing about the same game is only reported once for each version of the app. */
     fun automatic(c: Context, g: GameEntry, kind: String, why: String): File? {
         val dir = HybridPrep.dir(c, g); if (!byItself(c) || !HybridPrep.hasFileAccess() || "reported=$kind" in Noticed.of(dir).lines) return null
-        return runCatching {
-            FOLDER.mkdirs(); val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH-mm-ss", java.util.Locale.US).format(java.util.Date())
-            val name = g.title.map { if (it.code < 32 || it in "\\/:*?\"<>|") ' ' else it }.joinToString("").trim().take(50).ifEmpty { "game" }
-            val f = File(FOLDER, "$PREFIX$name $stamp.zip"); write(c, g, f, why); Noticed.add(dir, "reported=$kind")
-            // only its own ones, and never more than a few
-            FOLDER.listFiles { x -> x.name.startsWith(PREFIX) && x.name.endsWith(".zip") }.orEmpty().sortedByDescending { it.lastModified() }.drop(KEEP).forEach { it.delete() }
-            AppLog.i("Report", "$kind: ${f.name}"); f
-        }.onFailure { AppLog.e("Report", g.title, it) }.getOrNull()
+        return runCatching { toDownloads(c, g, why).also { Noticed.add(dir, "reported=$kind"); AppLog.i("Report", "$kind: ${it.name}") } }.onFailure { AppLog.e("Report", g.title, it) }.getOrNull()
+    }
+
+    /** A new report in Downloads. */
+    fun toDownloads(c: Context, g: GameEntry?, why: String?): File {
+        FOLDER.mkdirs(); val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH-mm-ss", java.util.Locale.US).format(java.util.Date())
+        val name = (g?.title ?: "app").map { if (it.code < 32 || it in "\\/:*?\"<>|") ' ' else it }.joinToString("").trim().take(50).ifEmpty { "game" }
+        val f = File(FOLDER, "$PREFIX$name $stamp.zip"); write(c, g, f, why)
+        // only its own ones, and never more than a few
+        FOLDER.listFiles { x -> x.name.startsWith(PREFIX) && x.name.endsWith(".zip") }.orEmpty().sortedByDescending { it.lastModified() }.drop(KEEP).forEach { it.delete() }
+        return f
     }
 
     /** What games asked for while they ran. Call it in the background. */

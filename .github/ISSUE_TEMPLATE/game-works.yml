@@ -30,4 +30,4 @@ body:
     attributes: { label: Unity version of the game, description: "The game's page in the app shows it.", placeholder: "2021.3" }
   - type: input
     id: version
-    attributes: { label: Unidroid version, placeholder: "Alpha 44, fix 1" }
+    attributes: { label: Unidroid version, placeholder: "Alpha 45, fix 1" }

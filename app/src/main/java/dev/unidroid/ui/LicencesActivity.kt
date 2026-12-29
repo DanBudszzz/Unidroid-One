@@ -17,6 +17,8 @@ class LicencesActivity : Screen() {
         Part("HybridCLR", "Runs the game's C# code on the phone", "MIT", "HybridCLR.txt"), Part("Mono.Cecil", "Reads and changes the game's code files", "MIT", "Mono.Cecil.txt"),
         Part("Mono class libraries", "Old Asian text encodings", "MIT", "Mono-class-libraries.txt"), Part("HLSLcc", "Translates the game's shaders", "MIT", "HLSLcc.txt"), Part("PurismCore", "Moving Live2D characters", "MIT", "PurismCore.txt"), Part("GeMote", "How files of moving E-mote characters are built", "MIT", "GeMote.txt"), Part("etcpak and bcdec", "Pack pictures in low-end mode", "BSD 3-clause, MIT", "etcpak.txt"), Part("libarchive", "Opens RAR and 7z files", "BSD 2-clause", "libarchive.txt"), Part("XZ Utils", "Compressed parts of 7z files", "0BSD", "XZ-Utils.txt"),
         Part("libwebp", "Pictures in WebP format", "BSD 3-clause", "libwebp.txt"),
+        Part("vgmstream", "Reads the sounds of FMOD, Wwise and CRIWARE", "ISC", "vgmstream.txt"), Part("Vorbis and Ogg", "Compressed sound", "BSD 3-clause", "Vorbis-and-Ogg.txt"),
+        Part("wwiser", "Taught Unidroid how Wwise's banks are laid out", "ISC", "wwiser.txt"), Part("FModBankParser", "Taught Unidroid how FMOD's banks are laid out", "Apache 2.0", "FModBankParser.txt"),
         Part("MoonSharp", "Fixes written in Lua", "BSD 3-clause", "MoonSharp.txt"), Part("XZ for Java", "Compressed game data", "0BSD", "XZ-for-Java.txt"),
         Part("Kotlin, AndroidX Annotation, libc++", "What the app itself is made with", "Apache 2.0", "Apache-2.0.txt"))
     private var open: String? = null

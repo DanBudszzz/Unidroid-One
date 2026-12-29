@@ -97,7 +97,7 @@ namespace Unidroid.Compat.EngineBridge
     /// <summary>
     /// Functions a game calls in libraries only a PC has: Windows itself, Steam, FMOD, Wwise and other add-ons made of
     /// machine code. Each call would end in a DllNotFoundException, and with it whatever the game was doing at that
-    /// moment. They now do nothing and return nothing: no achievements, no sound from such an add-on, but the game goes on.
+    /// moment. Where the app has a twin of the library the call goes there; the others do nothing and return nothing: no achievements, but the game goes on.
     /// </summary>
     static class PcLibraries
     {
@@ -109,7 +109,10 @@ namespace Unidroid.Compat.EngineBridge
         /// <summary>Libraries with a free twin inside the app (GameLibraries.kt), by the names games know them by.</summary>
         static readonly Dictionary<string, string> twins = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         { ["libwebp"] = "unidroidwebp", ["webp"] = "unidroidwebp", ["libwebpdecoder"] = "unidroidwebp", ["webpdecoder"] = "unidroidwebp", ["libwebpdemux"] = "unidroidwebp", ["webpdemux"] = "unidroidwebp",
-          ["EmotePlayerPlain"] = "unidroidshader", ["EmotePlayer"] = "unidroidshader", ["libEmotePlayerPlain"] = "unidroidshader", ["libEmotePlayer"] = "unidroidshader" };
+          ["EmotePlayerPlain"] = "unidroidshader", ["EmotePlayer"] = "unidroidshader", ["libEmotePlayerPlain"] = "unidroidshader", ["libEmotePlayer"] = "unidroidshader",
+          ["fmodstudio"] = "unidroidsound", ["fmodstudioL"] = "unidroidsound", ["fmodstudio64"] = "unidroidsound", ["fmod"] = "unidroidsound", ["fmodL"] = "unidroidsound", ["fmod64"] = "unidroidsound", ["cri_ware_unity"] = "unidroidsound", ["AkSoundEngine"] = "unidroidsound", ["AkUnitySoundEngine"] = "unidroidsound" };
+        /// <summary>Wwise numbers its functions anew in each version and passes positions as structures: its calls go through one function of the app's, told apart by name and by what they take.</summary>
+        static bool Listed(string library) => library.StartsWith("Ak", StringComparison.OrdinalIgnoreCase) && library.EndsWith("SoundEngine", StringComparison.OrdinalIgnoreCase);
         static string Key(string name, IEnumerable<string> takes, string gives) => name + "(" + string.Join(",", takes) + ")" + gives;
 
         /// <summary>Changes them in one DLL; returns the libraries they were in.</summary>
@@ -123,8 +126,8 @@ namespace Unidroid.Compat.EngineBridge
                     var name = Entry(f);
                     var known = answers.ContainsKey(Key(name, f.Parameters.Select(p => p.ParameterType.FullName), f.ReturnType.FullName));
                     var twin = PcWays.Off("twins") ? null : Plain(f.PInvokeInfo.Module.Name) == "Live2DCubismCore" ? live2d : twins.TryGetValue(Plain(f.PInvokeInfo.Module.Name), out var t) ? t : null;
-                    bool ours = twin != null && name != "csmSetLogFunction" && Machine.Fits(f);
-                    if (!known && !ours && name != "csmSetLogFunction") gone.Add(f.PInvokeInfo.Module.Name);
+                    bool listed = twin == "unidroidsound" && Listed(Plain(f.PInvokeInfo.Module.Name)), ours = twin != null && name != "csmSetLogFunction" && (listed ? Machine.Answers(f) : Machine.Fits(f));
+                    if (!known && !ours && twin != "unidroidsound" && name != "csmSetLogFunction") gone.Add(f.PInvokeInfo.Module.Name);
                     var two = f.Parameters.Select(p => p.HasMarshalInfo && p.MarshalInfo.NativeType != NativeType.None ? p.MarshalInfo.NativeType == NativeType.LPWStr || p.MarshalInfo.NativeType == NativeType.LPTStr : f.PInvokeInfo.IsCharSetUnicode || f.PInvokeInfo.IsCharSetAuto).Select(x => x && twin != "unidroidshader").ToArray();   // the app's own take UTF-8 only
                     // in this order: setting PInvokeInfo switches IsPInvokeImpl on again
                     f.PInvokeInfo = null; f.IsPInvokeImpl = false; f.IsPreserveSig = false;
@@ -139,7 +142,9 @@ namespace Unidroid.Compat.EngineBridge
                         foreach (var p in f.Parameters) { to.Parameters.Add(new ParameterDefinition(p.ParameterType)); il.Emit(OpCodes.Ldarg, p); }
                         il.Emit(OpCodes.Call, to);
                     }
-                    else if (ours) { if (machine == null) machine = new Machine(m, own); machine.Call(f, twin, name, two); }
+                    // CRIWARE compares its library's version with the one it was made for: the one played here is always the right one
+                    else if (twin == "unidroidsound" && name == "criWareUnity_GetVersionNumber" && f.DeclaringType.Methods.FirstOrDefault(x => x.Name == "GetRequiredBinaryVersionNumber" && x.IsStatic && !x.HasParameters && x.HasBody && x.ReturnType.FullName == f.ReturnType.FullName) is MethodDefinition wanted) il.Emit(OpCodes.Call, wanted);
+                    else if (ours) { if (machine == null) machine = new Machine(m, own); if (listed) machine.Row(f, twin, name); else machine.Call(f, twin, name, two); }
                     else
                     {
                         foreach (var p in f.Parameters) if (p.IsOut && p.ParameterType is ByReferenceType r) { il.Emit(OpCodes.Ldarg, p); il.Emit(OpCodes.Initobj, r.ElementType); }
@@ -198,8 +203,14 @@ namespace Unidroid.Compat.EngineBridge
                 TypeDefinition d = null; try { d = t.Resolve(); } catch (AssemblyResolutionException) { }
                 return d != null && !d.IsAutoLayout && d.Fields.All(f => f.IsStatic || !f.HasMarshalInfo && Flat(f.FieldType, depth + 1));
             }
+            /// <summary>A structure of two small whole numbers (an FMOD parameter's name is one): it travels as one register, read from where it lies.</summary>
+            static bool Pair(TypeReference t)
+            {
+                if (t.MetadataType != MetadataType.ValueType || Number(t)) return false; TypeDefinition d = null; try { d = t.Resolve(); } catch (AssemblyResolutionException) { }
+                var parts = d == null ? null : d.Fields.Where(f => !f.IsStatic).ToList(); return parts != null && !d.IsAutoLayout && !d.IsExplicitLayout && parts.Count == 2 && parts.All(f => f.FieldType.MetadataType == MetadataType.Int32 || f.FieldType.MetadataType == MetadataType.UInt32);
+            }
             /// <summary>Passed in a register for whole numbers.</summary>
-            static bool Whole(TypeReference t) => Number(t) || Text(t) || Row(t);
+            static bool Whole(TypeReference t) => Number(t) || Text(t) || Row(t) || Pair(t);
             public static bool Fits(MethodDefinition f) => f.Parameters.All(p => Whole(p.ParameterType) || Fraction(p.ParameterType)) && f.Parameters.Count(p => Whole(p.ParameterType)) <= 16 && f.Parameters.Count(p => Fraction(p.ParameterType)) <= 8
                 && (Number(f.ReturnType) || Fraction(f.ReturnType) || f.ReturnType.MetadataType == MetadataType.Void);
             /// <summary>Four whole numbers and a whole answer: that the engine can hand over itself.</summary>
@@ -207,7 +218,8 @@ namespace Unidroid.Compat.EngineBridge
             /// <summary>Puts one of them on the stack; texts and lists as an address.</summary>
             void Load(ILProcessor il, ParameterDefinition p, bool two)
             {
-                var t = p.ParameterType; il.Emit(OpCodes.Ldarg, p);
+                var t = p.ParameterType; if (Pair(t)) { il.Emit(OpCodes.Ldarga, p); il.Emit(OpCodes.Ldind_I8); return; }
+                il.Emit(OpCodes.Ldarg, p);
                 if (Text(t))
                 {
                     var text = new MethodReference("Text", m.TypeSystem.IntPtr, own("PcNative")); text.Parameters.Add(new ParameterDefinition(m.TypeSystem.String)); text.Parameters.Add(new ParameterDefinition(m.TypeSystem.Boolean));
@@ -250,6 +262,54 @@ namespace Unidroid.Compat.EngineBridge
                 {
                     Back(il, f.ReturnType); il.Emit(OpCodes.Stloc, answer);
                 }
+                il.Append(end); if (gives) il.Emit(OpCodes.Ldloc, answer);
+            }
+            public static bool Answers(MethodDefinition f) => Number(f.ReturnType) || Fraction(f.ReturnType) || f.ReturnType.MetadataType == MetadataType.Void;
+            /// <summary>How many fractions a structure is made of, if of nothing else (a position is three).</summary>
+            static int Fractions(TypeReference t)
+            {
+                if (t.MetadataType != MetadataType.ValueType || Number(t)) return 0; TypeDefinition d = null; try { d = t.Resolve(); } catch (AssemblyResolutionException) { }
+                var parts = d?.Fields.Where(x => !x.IsStatic).ToList(); return parts != null && parts.Count > 0 && parts.Count <= 16 && !d.IsAutoLayout && parts.All(x => x.FieldType.MetadataType == MetadataType.Single) ? parts.Count : 0;
+            }
+            FieldDefinition asks, runs;
+            /// <summary>
+            /// Everything a call takes, in a row of 8 bytes each, for unidroid_wwise (native/src/sound/wwise.cpp). Which function it is gets asked for once,
+            /// by its name and one letter for each value, first for what it gives (v nothing): i a whole number, f a fraction, s a text, p an address, r one to write to, a a list, x what can't be passed.
+            /// </summary>
+            public void Row(MethodDefinition f, string library, string name)
+            {
+                var ts = m.TypeSystem; const Mono.Cecil.FieldAttributes hidden = Mono.Cecil.FieldAttributes.Assembly | Mono.Cecil.FieldAttributes.Static;
+                if (asks == null) { holder.Fields.Add(asks = new FieldDefinition("find$", hidden, kind)); holder.Fields.Add(runs = new FieldDefinition("run$", hidden, kind)); }
+                var at = new FieldDefinition(name + "$", hidden, ts.Int64); holder.Fields.Add(at); var il = f.Body.GetILProcessor(); bool gives = f.ReturnType.MetadataType != MetadataType.Void;
+                var find = new MethodReference("Function", ts.Object, own("PcNative")); find.Parameters.Add(new ParameterDefinition(ts.String)); find.Parameters.Add(new ParameterDefinition(ts.String));
+                var text = new MethodReference("Text", ts.IntPtr, own("PcNative")); text.Parameters.Add(new ParameterDefinition(ts.String)); text.Parameters.Add(new ParameterDefinition(ts.Boolean));
+                VariableDefinition answer = null; if (gives) f.Body.Variables.Add(answer = new VariableDefinition(f.ReturnType)); var row = new VariableDefinition(new PointerType(ts.Int64)); f.Body.Variables.Add(row);
+                var sig = new System.Text.StringBuilder(); sig.Append(!gives ? 'v' : Fraction(f.ReturnType) ? 'f' : Plainly(f.ReturnType) == MetadataType.IntPtr ? 'p' : 'i'); foreach (var p in f.Parameters) { var t = p.ParameterType; int k = Fractions(t); if (k > 0) sig.Append('f', k); else sig.Append(Fraction(t) ? 'f' : Text(t) ? 's' : t is ByReferenceType ? 'r' : Row(t) ? 'a' : t.FullName == "System.Runtime.InteropServices.HandleRef" || Plainly(t) == MetadataType.IntPtr || t is PointerType ? 'p' : Number(t) ? 'i' : 'x'); }
+                var known = il.Create(OpCodes.Ldsfld, at); var end = il.Create(OpCodes.Nop); var ask = il.Create(OpCodes.Ldsfld, asks);
+                il.Emit(OpCodes.Ldsfld, at); il.Emit(OpCodes.Brtrue, known); il.Emit(OpCodes.Ldsfld, asks); il.Emit(OpCodes.Brtrue, ask);
+                foreach (var (field, function) in new[] { (runs, "unidroid_wwise"), (asks, "unidroid_wwise_find") }) { il.Emit(OpCodes.Ldstr, library); il.Emit(OpCodes.Ldstr, function); il.Emit(OpCodes.Call, find); il.Emit(OpCodes.Castclass, kind); il.Emit(OpCodes.Stsfld, field); }
+                il.Append(ask); il.Emit(OpCodes.Brfalse, end); il.Emit(OpCodes.Ldsfld, asks); il.Emit(OpCodes.Ldstr, name); il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Call, text); il.Emit(OpCodes.Ldstr, sig.ToString()); il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Call, text);
+                il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Conv_I); il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Conv_I); il.Emit(OpCodes.Callvirt, call); il.Emit(OpCodes.Conv_I8); il.Emit(OpCodes.Stsfld, at);
+                il.Append(known); il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Conv_I8); il.Emit(OpCodes.Ble, end);
+                il.Emit(OpCodes.Ldc_I4, 8 * sig.Length); il.Emit(OpCodes.Conv_U); il.Emit(OpCodes.Localloc); il.Emit(OpCodes.Stloc, row); int place = 0;
+                void Next() { il.Emit(OpCodes.Ldloc, row); if (place > 0) { il.Emit(OpCodes.Ldc_I4, place); il.Emit(OpCodes.Add); } place += 8; }
+                foreach (var p in f.Parameters)
+                {
+                    var t = p.ParameterType; int k = Fractions(t);
+                    if (k > 0) { for (int i = 0; i < k; i++) { Next(); il.Emit(OpCodes.Ldarga, p); il.Emit(OpCodes.Ldc_I4, 4 * i); il.Emit(OpCodes.Add); il.Emit(OpCodes.Ldind_R4); il.Emit(OpCodes.Stind_R4); } continue; }
+                    Next(); if (Fraction(t)) { il.Emit(OpCodes.Ldarg, p); il.Emit(OpCodes.Conv_R4); il.Emit(OpCodes.Stind_R4); continue; }
+                    if (t.FullName == "System.Runtime.InteropServices.HandleRef") { il.Emit(OpCodes.Ldarga, p); il.Emit(OpCodes.Call, new MethodReference("get_Handle", ts.IntPtr, t) { HasThis = true }); il.Emit(OpCodes.Conv_I8); }
+                    else if (Number(t) || Text(t) || Row(t)) { Load(il, p, false); il.Emit(Plainly(t) == MetadataType.UInt32 ? OpCodes.Conv_U8 : OpCodes.Conv_I8); }
+                    else { il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Conv_I8); }
+                    il.Emit(OpCodes.Stind_I8);
+                }
+                il.Emit(OpCodes.Ldsfld, runs); il.Emit(OpCodes.Ldsfld, at); il.Emit(OpCodes.Conv_I); il.Emit(OpCodes.Ldloc, row); il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Conv_I); il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Conv_I); il.Emit(OpCodes.Callvirt, call);
+                if (!gives) il.Emit(OpCodes.Pop);
+                else if (Fraction(f.ReturnType))
+                {
+                    var bits = new VariableDefinition(ts.Int64); f.Body.Variables.Add(bits); il.Emit(OpCodes.Conv_I8); il.Emit(OpCodes.Stloc, bits); il.Emit(OpCodes.Ldloca, bits); il.Emit(OpCodes.Ldind_R4); if (f.ReturnType.MetadataType == MetadataType.Double) il.Emit(OpCodes.Conv_R8); il.Emit(OpCodes.Stloc, answer);
+                }
+                else { Back(il, f.ReturnType); il.Emit(OpCodes.Stloc, answer); }
                 il.Append(end); if (gives) il.Emit(OpCodes.Ldloc, answer);
             }
             static void Back(ILProcessor il, TypeReference t)

@@ -106,7 +106,7 @@ class ShaderTranslator(private val gameVersion: String, game: List<TreeNode>, en
         out["m_EditorDataHash"] = listOf(emptyMap<String, Any?>()); out["m_Platforms"] = byteArrayOf(GLES3.toByte())
         out["m_HasInstancingVariant"] = false; out["m_HasProceduralInstancingVariant"] = false
         for (k in STAGES) out[k] = emptyMap<String, Any?>()
-        map(p["m_State"]).let { st -> if (st.isNotEmpty() && "conservative" !in st) out["m_State"] = st + ("conservative" to mapOf("val" to 0f, "name" to "<noninit>")) }   // new in Unity 2020
+        map(plain(p["m_State"])).let { st -> if (st.isNotEmpty()) out["m_State"] = if ("conservative" in st) st else st + ("conservative" to mapOf("val" to 0f, "name" to "<noninit>")) }   // new in Unity 2020
         if (int(p["m_Type"]) != 0) return out                                      // UsePass, GrabPass: no programs
         val names = list(p["m_NameIndices"]).associate { val e = it as Pair<*, *>; int(e.second) to e.first as String }
         if (listOf("progGeometry", "progHull", "progDomain").any { listed(map(p[it]), names, form).isNotEmpty() }) { problem(shader, "pass with geometry or tessellation programs"); return null }
@@ -327,6 +327,12 @@ class ShaderTranslator(private val gameVersion: String, game: List<TreeNode>, en
         /** Matrices that end in clip space. */
         private val CLIP = listOf("unity_MatrixVP", "glstate_matrix_projection", "glstate_matrix_mvp")
 
+        /** Up to Unity 5.5 the name of a drawing state is an object with the text inside; read as it is, every state would arrive as 0 ("write no colours"). */
+        fun plain(v: Any?): Any? = when (v) {
+            is Map<*, *> -> v.entries.associateTo(LinkedHashMap<Any?, Any?>()) { (k, x) -> k to if (k == "name" && x is Map<*, *>) x["name"] ?: "" else plain(x) }
+            is List<*> -> v.map(::plain)
+            else -> v
+        }
         private fun map(v: Any?): Map<String, Any?> { @Suppress("UNCHECKED_CAST") return v as? Map<String, Any?> ?: emptyMap() }
         private fun list(v: Any?): List<Any?> = when (v) { is List<*> -> v; is ByteArray -> v.map { it.toInt() and 0xFF }; else -> emptyList() }
         private fun int(v: Any?): Int = (v as? Number)?.toLong()?.toInt() ?: 0
@@ -381,8 +387,28 @@ class ShaderTranslator(private val gameVersion: String, game: List<TreeNode>, en
                 val n = m.groupValues[2].toInt(); m.groupValues[1] + "[" + (if (n == 64 || n == 448) n / 2 else n) + "]" } else l
         }.replace("mediump ", "highp ").replace("lowp ", "highp ")                 // a PC calculates everything at full precision
             .let { SCREEN_LINE.replace(it, "const vec4 _ScaleBiasRt = vec4(" + SCREEN.joinToString() + ");") }
+            .let { t -> if ("mtx4x4glstate_matrix_" in t) parts(t) else t }
             .let { t -> if ("unity_Sprite" in t) sprites(t) else t }
             .let { t -> if ("CubeShadow" in t || "ArrayShadow" in t) SHADOW_LOOKUP.replace(t) { m -> if (Regex("sampler(Cube|2DArray)Shadow ${m.groupValues[1]};").containsMatchIn(t)) "texture(${m.groupValues[1]}, ${m.groupValues[2]})" else m.value } else t }
+        /** Up to version 5.5 Unity handed over its matrices already multiplied; newer engines have only the parts. The last two are wanted lying on their side. */
+        private val PRODUCTS = mapOf("glstate_matrix_mvp" to ("unity_MatrixVP" to "unity_ObjectToWorld"), "glstate_matrix_modelview0" to ("unity_MatrixV" to "unity_ObjectToWorld"),
+            "glstate_matrix_transpose_modelview0" to ("unity_MatrixV" to "unity_ObjectToWorld"), "glstate_matrix_invtrans_modelview0" to ("unity_WorldToObject" to "unity_MatrixInvV"))
+        private val PRODUCT_LINE = Regex("^uniform\\s+(?:highp\\s+)?vec4 hlslcc_mtx4x4(glstate_matrix_(?:mvp|(?:transpose_|invtrans_)?modelview0))\\[4];", RegexOption.MULTILINE)
+        /** Such a matrix is no longer asked for, only its parts are; [multiplied] fills it in. */
+        private fun parts(text: String): String {
+            var declared = text
+            return PRODUCT_LINE.replace(text) { m ->
+                val (one, two) = PRODUCTS.getValue(m.groupValues[1]); val more = StringBuilder()
+                for (n in listOf(one, two)) if (!Regex("^uniform .*\\bhlslcc_mtx4x4$n\\[", RegexOption.MULTILINE).containsMatchIn(declared)) { val l = "uniform vec4 hlslcc_mtx4x4$n[4];\n"; more.append(l); declared += "\n$l" }
+                "${more}vec4 hlslcc_mtx4x4${m.groupValues[1]}[4];"
+            }
+        }
+        private fun multiplied(text: String): String = PRODUCTS.entries.filter { Regex("^vec4 hlslcc_mtx4x4${it.key}\\[4];", RegexOption.MULTILINE).containsMatchIn(text) }.joinToString("") { (name, of) ->
+            val a = "hlslcc_mtx4x4${of.first}"; val b = "hlslcc_mtx4x4${of.second}"; val o = "hlslcc_mtx4x4$name"
+            val product = "$a[0] * $b[i].x + $a[1] * $b[i].y + $a[2] * $b[i].z + $a[3] * $b[i].w"
+            if ("trans" !in name) "    for (int i = 0; i < 4; i++) $o[i] = $product;\n"
+            else "    for (int i = 0; i < 4; i++) { vec4 c = $product; $o[0][i] = c.x; $o[1][i] = c.y; $o[2][i] = c.z; $o[3][i] = c.w; }\n"
+        }
         /** Unity 6 hands a sprite's colour and mirroring over under new names; this engine has one for the colour, and mirrors the shape before drawing. */
         private fun sprites(t: String): String {
             val flipped = Regex("^uniform\\s+(?:highp\\s+)?vec4 unity_SpriteProps;", RegexOption.MULTILINE).replace(t, "const vec4 unity_SpriteProps = vec4(1.0, 1.0, -1.0, 0.0);")
@@ -395,10 +421,10 @@ class ShaderTranslator(private val gameVersion: String, game: List<TreeNode>, en
         private val SHADOW_LOOKUP = Regex("textureLod\\((hlslcc_zcmp\\w+), (\\w+), 0\\.0\\)")
 
         fun vertexRules(text: String, turn: UpsideDown.Verdict = UpsideDown.Verdict(false, emptyList())): String {
-            val used = CLIP.filter { text.contains("hlslcc_mtx4x4$it[") }
+            val used = CLIP.filter { text.indexOf("hlslcc_mtx4x4$it[") != text.lastIndexOf("hlslcc_mtx4x4$it[") }   // named and used
             var t = text; val setup = StringBuilder(); val copies = StringBuilder()
             for (m in used) {
-                val name = "hlslcc_mtx4x4$m"; val declared = Regex("(uniform\\s+(?:\\w+\\s+)?vec4 )$name(\\[\\d+];)").find(t) ?: continue
+                val name = "hlslcc_mtx4x4$m"; val declared = Regex("((?:uniform\\s+)?(?:\\w+\\s+)?vec4 )$name(\\[\\d+];)").find(t) ?: continue
                 t = t.replace("$name[", "ud_$m["); t = t.replace(declared.value.replace("$name[", "ud_$m["), declared.value)
                 copies.append("vec4 ud_$m[4];\n")
                 setup.append("    for (int i = 0; i < 4; i++) { ud_$m[i] = $name[i]; ud_$m[i].z = (ud_$m[i].w - ud_$m[i].z) * 0.5; }\n")
@@ -406,7 +432,7 @@ class ShaderTranslator(private val gameVersion: String, game: List<TreeNode>, en
             val end = StringBuilder("    gl_Position.z = gl_Position.w - 2.0 * gl_Position.z;\n")
             if (turn.picture) end.append("    gl_Position.y = -gl_Position.y;\n")
             for (n in turn.lookups) if (Regex("^out .*vec4 vs_TEXCOORD$n;", RegexOption.MULTILINE).containsMatchIn(t)) end.append("    vs_TEXCOORD$n.y = vs_TEXCOORD$n.w - vs_TEXCOORD$n.y;\n")
-            return wrap(t, copies.toString(), setup.toString(), end.toString())
+            return wrap(t, copies.toString(), multiplied(t) + setup, end.toString())
         }
 
         fun pixelRules(text: String): String {
@@ -414,7 +440,8 @@ class ShaderTranslator(private val gameVersion: String, game: List<TreeNode>, en
             if (t.contains("gl_FragCoord")) t = Regex("^void main\\(\\)", RegexOption.MULTILINE).replace(t.replace("gl_FragCoord", "ud_FragCoord()"), "void main()")
                 .let { MAIN.replace(it, "vec4 ud_FragCoord() { return vec4(gl_FragCoord.xy, 1.0 - gl_FragCoord.z, gl_FragCoord.w); }\nvoid main()") }
             val depth = t.contains("gl_FragDepth") && !Regex("uniform .*sampler\\w+ \\w*[Dd]epth").containsMatchIn(t)
-            return if (depth) wrap(t, "", "", "    gl_FragDepth = 1.0 - gl_FragDepth;\n") else t
+            val before = multiplied(t)
+            return if (depth || before.isNotEmpty()) wrap(t, "", before, if (depth) "    gl_FragDepth = 1.0 - gl_FragDepth;\n" else "") else t
         }
 
         /** Runs [before] and [after] around the program's own main, wherever that returns. */

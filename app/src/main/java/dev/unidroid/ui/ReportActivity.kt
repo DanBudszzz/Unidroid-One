@@ -26,6 +26,7 @@ import dev.unidroid.ui.Look.page
 import dev.unidroid.ui.Look.pill
 import dev.unidroid.ui.Look.row
 import dev.unidroid.ui.Look.shape
+import dev.unidroid.ui.Look.sheet
 import dev.unidroid.ui.Look.switchRow
 import dev.unidroid.ui.Look.tell
 import dev.unidroid.ui.Look.text
@@ -55,6 +56,7 @@ class ReportActivity : Screen() {
             else found.forEach { f -> addView(row(R.drawable.ic_warning, f.summary, f.action)) }
             addView(line(pill("Share report", R.drawable.ic_share) { share() }.at(0, 48, 1f), pill("Copy", R.drawable.ic_copy, Look.Kind.SOFT) { copy() }.at(0, 48, 1f, l = 10)).at(l = 20, r = 20, t = 16))
             addView(muted("It holds what the engine and Unidroid wrote, versions, your phone's model and a picture of the last scene. No game files and no saves.").pad(20, 12, 20, 8))
+            if (found != null) addView(row(R.drawable.ic_share, "Report it on GitHub", "A form opens with the rest filled in, and the report waits in Downloads.", icon(R.drawable.ic_next, getColor(R.color.muted))) { github(found) })
             addView(heading("Reports made by themselves"))
             addView(switchRow(R.drawable.ic_text, "When something goes wrong", "Unidroid puts a report with a picture into Downloads. It is never sent anywhere by itself.", Reports.byItself(this@ReportActivity)) { Reports.byItself(this@ReportActivity, it) })
             if (log.isNotEmpty()) {
@@ -62,6 +64,19 @@ class ReportActivity : Screen() {
                 if (whole) addView(HorizontalScrollView(this@ReportActivity).apply { background = shape(getColor(R.color.surface), dp(14).toFloat()); addView(muted(log.takeLast(40000)).apply { typeface = Typeface.MONOSPACE; textSize = 11f; setTextIsSelectable(true) }.pad(14)) }.at(l = 20, r = 20, t = 8))
             }
         })
+    }
+
+    /** The report goes into Downloads first, where the browser finds it. */
+    private fun github(found: List<RepairAdvisor.Finding>) = Look.background {
+        val saw = (listOfNotNull(game?.let { Play.endedBadly(this, it) }) + found.map { it.summary }).joinToString("\n")
+        val f = if (HybridPrep.hasFileAccess()) runCatching { Reports.toDownloads(this, game, saw.ifEmpty { null }) }.onFailure { dev.unidroid.AppLog.e("Report", "for GitHub", it) }.getOrNull() else null
+        val address = Verdict.trouble(this, game, saw)
+        Look.onMain { if (!isDestroyed) sheet("Report it on GitHub") { s ->
+            addView(muted(if (f != null) "The report is in Downloads › ${Reports.FOLDER.name}: “${f.name}”. Attach it in the form, so that the cause can be found." else "Say what you saw. A report from “Share report” can be attached there too.").pad(24, 0, 24, 8))
+            addView(muted("GitHub asks for an account, and what you submit is public. That goes for what the ZIP holds too, such as the picture and the folder the game is in.").pad(24, 0, 24, 16))
+            addView(pill("Open the form", height = 56) { s.close(); Verdict.open(this@ReportActivity, address) }.at(l = 24, r = 24))
+            addView(pill("Not now", kind = Look.Kind.PLAIN, height = 56) { s.close() }.at(l = 24, t = 4, r = 24, b = 8))
+        } }
     }
 
     private fun copy() { (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Unidroid report", log.takeLast(200_000))); note("Copied") }

@@ -51,3 +51,14 @@ target_compile_definitions(unidroidarchive PRIVATE PLATFORM_CONFIG_H="config.h" 
 target_compile_options(unidroidarchive PRIVATE -O2 -fvisibility=hidden -w -ffunction-sections -fdata-sections "SHELL:-include stdio.h")
 target_link_libraries(unidroidarchive z)
 target_link_options(unidroidarchive PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
+
+# libunidroidsound.so: plays the sound of games made with FMOD Studio, Wwise or CRIWARE (src/sound, around the reading parts of vgmstream).
+file(GLOB_RECURSE DECODER_SOURCES decoders/*.c)
+file(GLOB SOUND_SOURCES src/sound/*.cpp)
+add_library(unidroidsound SHARED ${SOUND_SOURCES} ${DECODER_SOURCES})
+set_target_properties(unidroidsound PROPERTIES CXX_STANDARD 17)
+target_include_directories(unidroidsound PRIVATE decoders/vgmstream decoders/ogg/include decoders/vorbis/include decoders/vorbis/lib)
+target_compile_definitions(unidroidsound PRIVATE VGM_USE_VORBIS)
+target_compile_options(unidroidsound PRIVATE -O2 -fvisibility=hidden -w -ffunction-sections -fdata-sections $<$<COMPILE_LANGUAGE:C>:-std=gnu99>)
+target_link_libraries(unidroidsound OpenSLES log m)
+target_link_options(unidroidsound PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)

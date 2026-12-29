@@ -12,8 +12,8 @@ android {
         minSdk = 24
         // 34 keeps DexClassLoader + dlopen from app storage working for the engine.
         targetSdk = 34
-        versionCode = 45
-        versionName = "Alpha 44"
+        versionCode = 46
+        versionName = "Alpha 45"
         ndk {
             abiFilters += "arm64-v8a"   // the engine inside is 64-bit
         }

@@ -129,6 +129,7 @@ object Play {
         }
         // what it did is kept for a report; the files themselves must not count twice
         for (f in listOfNotNull(stopped, stuck)) runCatching { f.copyTo(File(dir, "last-${f.name}"), overwrite = true); f.delete() }; File(dir, GameActivity.WISH).delete(); mark.delete()
+        mark.parentFile?.let { Verdict.startOver(it) }
         val had = Ways.of(dir); val next = Rescue.next(had, trouble, sure)
         if (next != null) Ways.keep(dir, Ways(next.left, next.slow, next.off, next.seen, next.tries, dev.unidroid.updates.Fixes.version(a, HybridPrep.appVersion(a))))
         AppLog.w("Rescue", "${g.title}: ${trouble.kind} in ${trouble.loop ?: trouble.functions.firstOrNull() ?: trouble.library}, sure $sure; ${next?.text()?.replace('\n', ' ') ?: "nothing left to try"}")

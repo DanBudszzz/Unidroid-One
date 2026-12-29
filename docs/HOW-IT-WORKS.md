@@ -152,11 +152,29 @@ a novel for seconds is almost always a loop over every byte of a file: unpacking
   words what is different and takes it back. A new version of Unidroid starts every game the normal way again.
 - "Start it another way" on the loading screen asks for the same when the picture is wrong but nothing has stopped.
 
+## Sound made with FMOD Studio, Wwise or CRIWARE
+
+These games don't use Unity's own sound. They bring a library made for Windows, which can't run on a phone, and files only that library reads.
+`libunidroidsound.so` (`native/src/sound`) takes its place:
+
+- The bridge sends the game's calls to it (`PcLibraries` in `PcNative.cs`). FMOD's and CRIWARE's functions are found by name. Wwise's names differ
+  between versions, so all values of a call are laid in one row and the function is found by its name and the kinds of its values.
+- A function it doesn't have answers 0, and the game goes on.
+- `bank.cpp` and `wwbank.cpp` read the files that say what an event does: which sounds, by chance or in turn, when to loop, how a value changes
+  the volume, how one piece of music goes over into the next. `fmod.cpp`, `wwise.cpp` and `cri.cpp` play that.
+- `mixer.cpp` decodes on a thread of its own and mixes everything into one stream for Android. A minute of music takes about a quarter of a
+  second of work on the phone it was measured on.
+- The decoders in `native/decoders` are the needed part of vgmstream, vorbis and ogg. Lists of games' keys are not in it: a game that
+  scrambles its sound gives the key itself.
+
+A test program can record what is heard: with `UNIDROID_SOUND=<file.wav>` set, the mix goes there and not to the speaker.
+
 ## What does not work
 
 - Games built with IL2CPP: there is no C# left to run, only PC machine code.
 - What native Windows plugins do (`.dll` files that aren't .NET), copy protection, anti-cheat, online logins.
-- Sound made with FMOD Studio, Wwise or CRIWARE is silent. Unity's own sound works.
+- Of sound made with FMOD Studio, Wwise or CRIWARE: effects such as echo and filters, FMOD's snapshots and programmer sounds, encrypted FMOD banks,
+  Wwise's rooms, MIDI and Opus files, CRIWARE's films (`.usm`) and packages (`.cpk`).
 - Unity features added after 2021.3 whose native half is missing: the calls are skipped. Games built on Unity Entities.
 - Compute programs. Games made with Unity 5.4 or older get a message: their files and shaders have another form.
 - HDRP, and shader passes with geometry or tessellation programs. A few programs that use functions phones don't have.

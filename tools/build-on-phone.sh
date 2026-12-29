@@ -21,7 +21,9 @@ clang++ -shared -Wl,-z,max-page-size=16384 -o "$W/lib/arm64-v8a/libunidroidshade
 P=$ROOT/native/purismcore; for v in 5 6; do clang -std=c11 -O2 -fPIC -w -shared -Wl,-z,max-page-size=16384 $([ $v = 5 ] && echo -DPSM_COMPAT_VERSION=0x05010000L) -I"$P/include" -I"$P/src" -o "$W/lib/arm64-v8a/libpurismcore$v.so" "$P"/src/*.c -lm; done
 mkdir -p "$W/ow"; B=$ROOT/native/libwebp; ls "$B"/src/*/*.c "$B"/sharpyuv/*.c | W=$W B=$B xargs -P 4 -I{} sh -c 'clang -O2 -fPIC -fvisibility=hidden -w -DWEBP_USE_THREAD -I"$B" -I"$B/src" -c {} -o "$W/ow/$(basename {}).o"'
 clang -shared -Wl,-z,max-page-size=16384 -o "$W/lib/arm64-v8a/libunidroidwebp.so" "$W"/ow/*.o -lm
+bash "$ROOT/native/build-sound.sh" "$W/lib/arm64-v8a/libunidroidsound.so" &
 bash "$ROOT/native/build-archive.sh" "$JNI" "$W/lib/arm64-v8a/libunidroidarchive.so" "$W/z/libz.so" -Wl,--no-undefined
+wait $!   # the sound library
 # Termux writes its own folder into libraries as the place to look for others; an installed app has to look beside itself
 python3 -I - "$W"/lib/arm64-v8a/*.so <<'PY'
 import sys, re

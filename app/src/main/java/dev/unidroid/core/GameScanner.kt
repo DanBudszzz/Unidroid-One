@@ -184,8 +184,8 @@ object GameScanner {
         }
         if (plugins.any { it.substringAfterLast('/').startsWith("emoteplayer", true) }) frameworks += "E-mote"
         if (plugins.any { it.substringAfterLast('/').startsWith("Live2DCubismCore", true) }) frameworks += "Live2D Cubism"
-        if ("CRIWARE" in frameworks) findings += Finding(Severity.WARN, "Its sound and films are made with CRIWARE, which only exists for PCs. What it plays through it stays silent.")
-        for (s in listOf("FMOD", "Wwise")) if (s in frameworks) findings += Finding(Severity.WARN, "Its sound is made with $s, which only exists for PCs. The game runs, but what it plays through it stays silent.")
+        if ("CRIWARE" in frameworks) findings += Finding(Severity.WARN, "Its sound is made with CRIWARE. Unidroid plays it itself, without effects such as echo. Films made with CRIWARE are skipped.")
+        for (s in listOf("FMOD", "Wwise")) if (s in frameworks) findings += Finding(Severity.WARN, "Its sound is made with $s. Unidroid plays it itself, without effects such as echo.")
         if ("AVPro Video" in frameworks) findings += Finding(Severity.WARN, "Films it plays with AVPro Video are skipped.")
         if ("HDRP" in frameworks) findings += Finding(Severity.WARN, "Contains Unity's HDRP, which is made for strong PCs. If the game really draws with it, the picture can stay dark or incomplete.")
 

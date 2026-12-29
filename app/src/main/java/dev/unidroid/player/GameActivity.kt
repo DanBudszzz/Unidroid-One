@@ -20,6 +20,7 @@ import android.view.Window
 import android.view.WindowManager
 import android.widget.FrameLayout
 import java.io.File
+import dev.unidroid.runtime.GameLibraries
 import dev.unidroid.controls.ControlOverlay
 import dev.unidroid.controls.ControlStore
 import dev.unidroid.controls.ControlFiles
@@ -44,6 +45,8 @@ class GameActivity : Activity() {
     private var logcat: java.lang.Process? = null
     /** The game's first scene is there: from now on its picture is worth keeping. */
     private var playing = false
+    /** Since when the game itself is on the screen (ms), for "Did it work?" (ui/Verdict.kt). */
+    private var seen = 0L
     private var loading: LoadingCard? = null
     private val artDir: File? by lazy { intent.getStringExtra(ART_DIR)?.let { File(it) } }
     private val camera by lazy { android.os.HandlerThread("scene").apply { start() }.let { android.os.Handler(it.looper) } }
@@ -145,14 +148,15 @@ class GameActivity : Activity() {
         super.onResume()
         hideSystemUi()
         if (playing) camera.postDelayed(again, 20_000)
-        bridge?.resume(); pulse.restart()
+        bridge?.resume(); GameLibraries.quiet(false); seen = android.os.SystemClock.elapsedRealtime(); pulse.restart()
     }
 
     override fun onPause() {
         overlay?.releaseInputs()
         if (playing) { camera.removeCallbacks(again); keepScene(300) }
         pulse.stop(); super.onPause()
-        bridge?.pause()
+        if (playing) artDir?.parentFile?.let { dev.unidroid.ui.Verdict.add(it, (android.os.SystemClock.elapsedRealtime() - seen) / 1000) }
+        bridge?.pause(); GameLibraries.quiet(true)
     }
 
     override fun onDestroy() {
@@ -308,7 +312,7 @@ class GameActivity : Activity() {
 
     private fun card(c: LaunchConfig): LoadingCard? {
         val f = intent.getIntArrayExtra(CARD)?.takeIf { it.size == 3 } ?: return null; val runner = intent.getStringExtra("unidroid.runner") ?: return null
-        return LoadingCard(this, c.title, dev.unidroid.library.Field(f[0], f[1], f[2]), intent.getStringExtra(ART)?.let { File(it) }, File(File(runner).parentFile, "runner.log"), intent.getIntExtra(AGAIN, 0), { anotherWay(true) }) { playing = true; loading = null; artDir?.parentFile?.let { File(it, dev.unidroid.ui.Play.RUNNING).appendText("\n${System.currentTimeMillis()}") }; pulse.restart(); camera.postDelayed(again, 20_000) }
+        return LoadingCard(this, c.title, dev.unidroid.library.Field(f[0], f[1], f[2]), intent.getStringExtra(ART)?.let { File(it) }, File(File(runner).parentFile, "runner.log"), intent.getIntExtra(AGAIN, 0), { anotherWay(true) }) { playing = true; loading = null; seen = android.os.SystemClock.elapsedRealtime(); artDir?.parentFile?.let { File(it, dev.unidroid.ui.Play.RUNNING).appendText("\n${System.currentTimeMillis()}") }; pulse.restart(); camera.postDelayed(again, 20_000) }
     }
 
     /** What is on the screen becomes the game's picture in the library. [wait]: how long the caller can stand still for it (ms). */

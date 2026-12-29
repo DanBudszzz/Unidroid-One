@@ -39,7 +39,7 @@ namespace Unidroid.Compat.EngineBridge
 
         /// <summary>One of the DLL names the engine was built with (HybridPrep keeps it free): it fills a game's data only into classes of those.</summary>
         public const string GeneratedName = "U1__";
-        public const int Version = 31;   // part of the cache key: raise it whenever the output changes
+        public const int Version = 32;   // part of the cache key: raise it whenever the output changes
 
         public sealed class Report
         {

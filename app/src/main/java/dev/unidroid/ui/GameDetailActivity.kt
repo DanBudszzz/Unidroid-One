@@ -70,7 +70,7 @@ class GameDetailActivity : Screen() {
         if (Preparing.running(g)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Preparing.wanted == g.id && Preparing.of(g) == null && Preparing.ready(this, g) == Ready.YES && hasWindowFocus()) { Play.play(this, g); return }
         val c = Card(this, g, { f -> line(iconButton(R.drawable.ic_back, "Back", f.over) { onBackPressed() }, View(this).at(0, 1, 1f), iconButton(R.drawable.ic_more, "More", f.over) { more() }).pad(4, 4, 4, 4) }, null, null); card = c
-        val rest = column(); Play.endedBadly(this, g)?.let { rest.addView(ended(it)) }
+        val rest = column(); Play.endedBadly(this, g)?.let { rest.addView(ended(it)) }; if (Verdict.asks(this, g)) rest.addView(verdict())
         if (g.blocker == null) rest.addView(playing()); rest.addView(about())
         fun scroller(v: View) = ScrollView(this).apply { addView(v); isVerticalScrollBarEnabled = false; clipToPadding = false }
         val root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.ground)) }; val dark = Field.contrast(c.field.ground, -1) > 3f; val list = if (wide) scroller(rest) else scroller(column(c.view, rest))
@@ -85,6 +85,11 @@ class GameDetailActivity : Screen() {
     private fun ended(what: String): View = column(line(icon(R.drawable.ic_warning, getColor(R.color.warn)), text(what, Look.Type.ITEM).at(0, WRAP_CONTENT, 1f, l = 14)),
         line(pill("See what happened", kind = Look.Kind.SOFT) { Play.noted(this, game); report() }.at(WRAP_CONTENT, WRAP_CONTENT), pill("Dismiss", kind = Look.Kind.PLAIN) { Play.noted(this, game); build() }.at(WRAP_CONTENT, WRAP_CONTENT, l = 4)).at(t = 12, l = 38))
         .pad(16, 16, 16, 12).apply { background = shape(getColor(R.color.surface), dp(18).toFloat(), dp(1), getColor(R.color.outline)) }.at(l = 16, r = 16, t = 16)
+
+    private fun answer(what: String) { Verdict.said(this, game, what); build() }
+    private fun verdict(): View = column(line(column(text("Did it work?", Look.Type.ITEM), muted("Someone with a phone like yours may want to know.").at(t = 2)).at(0, WRAP_CONTENT, 1f), iconButton(R.drawable.ic_close, "Don't ask") { answer("don't ask") }).apply { gravity = android.view.Gravity.TOP },
+        line(pill("It works", R.drawable.ic_check, Look.Kind.SOFT) { answer("works"); Verdict.tellOthers(this, game) }.at(WRAP_CONTENT, WRAP_CONTENT), pill("Not quite", kind = Look.Kind.SOFT) { answer("not quite"); report() }.at(WRAP_CONTENT, WRAP_CONTENT, l = 8)).at(t = 14))
+        .pad(16, 12, 6, 16).apply { background = shape(getColor(R.color.surface), dp(18).toFloat(), dp(1), getColor(R.color.outline)) }.at(l = 16, r = 16, t = 16)
 
     private fun playing(): LinearLayout = column(heading("How you play")).apply {
         val s = game.settings
@@ -128,6 +133,7 @@ class GameDetailActivity : Screen() {
             if (HybridPrep.runnerJson(this@GameDetailActivity, game).isFile && !Preparing.running(game)) entry(R.drawable.ic_refresh, "Convert again", "If the game looks wrong. Your saves stay.") { Preparing.start(this@GameDetailActivity, game) }
             entry(R.drawable.ic_fix, "Patches for this game", PatchesActivity.summary(this@GameDetailActivity, game)) { startActivity(Intent(this@GameDetailActivity, PatchesActivity::class.java).putExtra(PatchesActivity.EXTRA_ID, game.id)) }
             HybridPrep.runnerChoices(this@GameDetailActivity).let { all -> if (all.size > 1) entry(R.drawable.ic_engine, "Engine", all.firstOrNull { it.first == HybridPrep.runnerPackage(this@GameDetailActivity, game) }?.second) { engine(all) } }
+            if (game.lastPlayed > 0) entry(R.drawable.ic_check, "Tell others it works") { Verdict.tellOthers(this@GameDetailActivity, game) }
             entry(R.drawable.ic_share, "Report a problem") { report() }
         }
         entry(R.drawable.ic_trash, "Remove from library", tint = getColor(R.color.bad)) { remove() }

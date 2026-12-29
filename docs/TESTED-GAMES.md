@@ -1,6 +1,6 @@
 # Tested games
 
-167 of 171 games ran on the engine inside Unidroid. Each was started for real, off-screen on a phone, and most of them only for their first minutes. The latest run of each game counts.
+169 of 173 games ran on the engine inside Unidroid. Each was started for real, off-screen on a phone, and most of them only for their first minutes. The latest run of each game counts.
 
 Did one of yours run that isn't here, or further than it says? [Tell others.](../../../issues/new?template=game-works.yml)
 
@@ -52,7 +52,7 @@ Did one of yours run that isn't here, or further than it says? [Tell others.](..
 | TGKE | 6000.3 |  |
 | The Eloquent Game | 2018.4 |  |
 | The Exchange | 2018.2 |  |
-| The Peace I Found In You | 2019.4 | No sound: it uses Wwise |
+| The Peace I Found In You | 2019.4 | Its Wwise sound is played by Unidroid |
 | Touch Me Not 2D RPG | 2022.3 |  |
 | Touhou Novelgame | 2019.4 |  |
 | Train to nowhere | 6000.3 |  |
@@ -72,7 +72,7 @@ Did one of yours run that isn't here, or further than it says? [Tell others.](..
 | 拾光 (Shiguang) | 2022.3 |  |
 | 日陰サバイバン (trial) | 2017.3 |  |
 
-## Start and show their first screens (104)
+## Start and show their first screens (106)
 
 | Game | Unity | Note |
 |---|---|---|
@@ -126,10 +126,12 @@ Did one of yours run that isn't here, or further than it says? [Tell others.](..
 | Kind Net | 2019.4 |  |
 | Last known state the legacy | 6000.6 |  |
 | Ludum Dare53 | 2021.3 |  |
+| Magnet Rush | 6000.3 | Made with CRIWARE, but this copy has no sound files |
 | Match Simulator | 2021.3 |  |
-| Mechapod | 6000.1 |  |
+| Mechapod | 6000.1 | Its FMOD sound is played by Unidroid |
 | Moristory2 | 2019.3 |  |
 | Multiplayer Roguelike | 6000.3 |  |
+| MusicGame | 5.5 | Its CRIWARE sound is played by Unidroid |
 | Newbark unity | 2018.3 |  |
 | Note Editor | 2017.1 |  |
 | NSMB Mario Vs Luigi | 6000.3 |  |
@@ -145,6 +147,7 @@ Did one of yours run that isn't here, or further than it says? [Tell others.](..
 | Power Idle | 2019.4 |  |
 | Project Experipets | 2022.3 |  |
 | Project skylines | 2017.2 |  |
+| Project Tulip | 6000.0 | Its FMOD sound is played by Unidroid |
 | Prosperity Wars | 2021.3 |  |
 | Punch Hell | 2022.3 |  |
 | PXL iTalent Joachim | 2019.3 |  |
@@ -173,7 +176,6 @@ Did one of yours run that isn't here, or further than it says? [Tell others.](..
 | The Village of Stones Remake | 2022.3 |  |
 | TMoCR | 6000.0 |  |
 | Tri Jam 61 | 2019.3 |  |
-| Tulip | 6000.0 |  |
 | Unity flappy bird tutorial | 2019.4 |  |
 | Unity pacman tutorial | 2021.1 |  |
 | Unity tetris tutorial | 2020.3 |  |

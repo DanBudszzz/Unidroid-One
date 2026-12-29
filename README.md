@@ -31,7 +31,8 @@ emulation, no engine to pick and nothing else to install: the game's own C# code
 - ✅ The game's own shaders, translated from Direct3D to OpenGL ES on the phone.
 - ✅ Live2D Cubism 3 to 5 and E-mote characters, Spine, Naninovel, Utage, Fungus, Yarn, Ink.
 - ✅ Films in H.264, H.265, VP8 and VP9. Japanese, Chinese and Korean encodings and fonts.
-- ⚠️ Sound made with FMOD Studio, Wwise or CRIWARE stays silent; films played with AVPro Video are skipped.
+- ✅ Sound made with FMOD Studio, Wwise or CRIWARE, played by Unidroid itself. Echo and other effects are left out.
+- ⚠️ Films played with CRIWARE or AVPro Video are skipped.
 - ⚠️ HDRP games may look dark or incomplete. Linux and Mac builds lack their shaders: take the Windows version.
 - ❌ **IL2CPP** games (`GameAssembly.dll`): PC machine code, there is no C# left to run.
 - ❌ Unity 5.4 and older, Unity Entities, copy protection, online logins.
@@ -68,7 +69,7 @@ app/       the Android app (Kotlin, no UI library)
   assets/ hybrid/       converting a game's data, settings and shaders for the engine
   player/               a running game: menu, buttons, low-end mode, what to do when it stops
   updates/              fixes from this page
-native/    C and C++: shader translation, packed pictures, E-mote and Live2D characters, machine code for slow loops
+native/    C and C++: shader translation, packed pictures, E-mote and Live2D characters, sound, machine code for slow loops
 tools/compatibility-packs/engine-bridge/   C# loaded before the game: everything a game's Unity version has and the engine lacks
 tools/hybrid-runner/                       the Unity project the engine is built from
 fixes/     what "Get fixes" in the app fetches
@@ -79,7 +80,8 @@ Start with [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md). Changes are listed in [
 
 ## Made with
 
-HybridCLR, Mono.Cecil, Mono's class libraries, HLSLcc, PurismCore, GeMote (MIT) · etcpak, libwebp, MoonSharp (BSD 3-clause) ·
+HybridCLR, Mono.Cecil, Mono's class libraries, HLSLcc, PurismCore, GeMote (MIT) · etcpak, libwebp, MoonSharp, Vorbis and Ogg (BSD 3-clause) ·
+vgmstream, wwiser (ISC) · FModBankParser (Apache 2.0) ·
 bcdec (MIT) · libarchive (BSD 2-clause) · XZ Utils, XZ for Java (0BSD) · Kotlin, AndroidX Annotation, libc++ (Apache 2.0).
 Their licence texts are in [`app/src/main/assets/licenses`](app/src/main/assets/licenses) and in the app.
 

@@ -1,5 +1,20 @@
 # Changes
 
+## Alpha 45 (2026-12-29)
+
+**Sound made with FMOD Studio, Wwise and CRIWARE**
+- Until now these games were silent. Unidroid plays their sound itself: music, voices and effects, loops, music that changes with the story, sound that comes from a place, volume sliders in the game's settings.
+- Tried with real games: three with FMOD, one with Wwise, one with CRIWARE. Others can need more; a report helps.
+- Left out for now: echo and other effects, FMOD's snapshots and programmer sounds, Wwise's rooms, MIDI and Opus files, CRIWARE's films (`.usm`) and packages (`.cpk`).
+
+**Did it work?**
+- After some minutes of play Unidroid asks once whether a game worked. "It works" opens the form on this page with the game, the phone and the versions filled in. Nothing is sent by the app.
+- "Report it on GitHub" on the report page does the same for problems.
+
+**Repaired**
+- Games from Unity 5.5 drew parts with their own shaders in the wrong place or not at all.
+- Fixes from this page can also bring the newest list of tested games.
+
 ## Alpha 44 (2026-12-29)
 
 **For phones with little memory**

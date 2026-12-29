@@ -72,7 +72,7 @@ class SettingsActivity : Screen() {
     private fun runs() = sheet("What runs and what doesn't") { s ->
         fun part(icon: Int, tint: Int, title: String, words: String) = addView(row(icon, title, words, tint = getColor(tint)))
         part(R.drawable.ic_check, R.color.ok, "Runs", "Unity games for Windows from Unity 5.5 to Unity 6, with a “Managed” folder inside their “_Data” folder.")
-        part(R.drawable.ic_info, R.color.warn, "Runs with gaps", "Sound made with FMOD Studio, Wwise or CRIWARE stays silent, and movies played with AVPro Video are skipped. Linux and Mac versions may lack parts of the picture.")
+        part(R.drawable.ic_info, R.color.warn, "Runs with gaps", "Sound made with FMOD Studio, Wwise or CRIWARE plays without effects such as echo. Movies played with CRIWARE or AVPro Video are skipped. Linux and Mac versions may lack parts of the picture.")
         part(R.drawable.ic_close, R.color.bad, "Doesn't run", "IL2CPP games (with a “GameAssembly.dll”), Unity 5.4 and older, and games that need an online login or copy protection.")
     }
 

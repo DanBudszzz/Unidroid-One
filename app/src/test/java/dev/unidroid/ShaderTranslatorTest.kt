@@ -70,6 +70,21 @@ class ShaderTranslatorTest {
         assertThrows(IllegalStateException::class.java) { rules.vertexRules("void other() {}") }
     }
 
+    @Test fun oldMatricesAreMultipliedFromTheirParts() {
+        val t = rules.phoneRules("uniform \tvec4 hlslcc_mtx4x4unity_ObjectToWorld[4];\nuniform \tvec4 hlslcc_mtx4x4glstate_matrix_mvp[4];\nvoid main()\n{\n    gl_Position = hlslcc_mtx4x4glstate_matrix_mvp[3];\n}\n")
+        assertEquals("the engine is asked for the parts, each once", listOf("unity_ObjectToWorld", "unity_MatrixVP"), rules.inputs(t).first.map { it.name })
+        val v = rules.vertexRules(t); val product = v.indexOf("hlslcc_mtx4x4glstate_matrix_mvp[i] = hlslcc_mtx4x4unity_MatrixVP[0] * hlslcc_mtx4x4unity_ObjectToWorld[i].x"); val turned = v.indexOf("ud_glstate_matrix_mvp[i] = hlslcc_mtx4x4glstate_matrix_mvp[i]")
+        assertTrue(v, product > 0 && turned > product); assertTrue(v, "gl_Position = ud_glstate_matrix_mvp[3];" in v); assertFalse(v, Regex("uniform .*glstate").containsMatchIn(v))
+        val p = rules.pixelRules(rules.phoneRules("uniform vec4 hlslcc_mtx4x4glstate_matrix_invtrans_modelview0[4];\nvoid main()\n{\n    a = hlslcc_mtx4x4glstate_matrix_invtrans_modelview0[0];\n}\n"))
+        assertTrue(p, "vec4 c = hlslcc_mtx4x4unity_WorldToObject[0] * hlslcc_mtx4x4unity_MatrixInvV[i].x" in p)
+    }
+
+    @Test fun drawingStatesOfUnity55KeepTheirValues() {
+        val old = mapOf("m_Name" to "FORWARD", "rtBlend0" to mapOf("colMask" to mapOf("val" to 15f, "name" to mapOf("name" to "<noninit>"))), "zTest" to mapOf("val" to 4f, "name" to mapOf("name" to "_ZTest")))
+        val new = mapOf("m_Name" to "FORWARD", "rtBlend0" to mapOf("colMask" to mapOf("val" to 15f, "name" to "<noninit>")), "zTest" to mapOf("val" to 4f, "name" to "_ZTest"))
+        assertEquals(new, ShaderTranslator.plain(old)); assertEquals("newer ones stay as they are", new, ShaderTranslator.plain(new))
+    }
+
     // ---- a whole object
 
     private fun BinOut.text(s: String) { val b = s.toByteArray(); i32(b.size); bytes(b); align(4) }

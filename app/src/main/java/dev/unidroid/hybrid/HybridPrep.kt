@@ -129,7 +129,7 @@ object HybridPrep {
     }
 
     /** Raised whenever Prepare writes something else for the same game: what an older version wrote is then converted once more. */
-    const val CONVERSION = 22
+    const val CONVERSION = 23
 
     /** What Unity's edition for China adds to a picture's layout. */
     private val CHINA_PICTURE = listOf(TreeNode("int", "m_OriginalWidth", 1, 4), TreeNode("int", "m_OriginalHeight", 1, 4), TreeNode("GUID", "m_OriginalAssetGuid", 1, 16)) +
@@ -144,7 +144,9 @@ object HybridPrep {
         val had = prepared.optInt("conversion", 0)
         // 21 reads lists of enums that belong to a generic class, which only games before Unity 2020 were missing
         // 22 reads the names in cutscenes that are numbers there, also a matter of games before 2020, and the skies of Unity's edition for China
+        // 23 draws the own shaders of games from Unity 5.5
         val unity = prepared.optString("sourceUnity")
+        if (had == 22 && !unity.startsWith("5.5")) return false
         if (had in 20..21 && (UnityVersion.parse(unity)?.major ?: 0) >= 2020 && !Regex("f\\d+c\\d").containsMatchIn(unity)) return false
         return had != CONVERSION
     }
