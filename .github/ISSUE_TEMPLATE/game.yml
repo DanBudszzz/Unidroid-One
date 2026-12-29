@@ -2,22 +2,27 @@ name: A game doesn't work
 description: It stops, looks wrong, is silent or slow.
 labels: [game]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        The easiest way here is from the app: the game's page › More › Report a problem › Report it on GitHub. It fills in almost everything.
+
+        **This page is public.** The ZIP from the app shows your phone's model, the folder the game is in and usually a picture of the last scene. It may also name other games you opened in Unidroid. There are no game files and no saves in it. If you'd rather not show that, leave it out and describe what you saw.
   - type: input
     id: game
     attributes: { label: Which game?, placeholder: Name and where it can be found }
     validations: { required: true }
-  - type: dropdown
+  - type: input
     id: what
-    attributes: { label: What happens?, options: [It doesn't start, It stops while playing, The picture is wrong or black, Something is missing, No sound, It is slow, Keys or touch don't work, Something else] }
+    attributes: { label: What is wrong?, placeholder: "Picture, sound, speed, text, touch or buttons, it stops or doesn't start, something else" }
     validations: { required: true }
-  - type: markdown
-    attributes:
-      value: |
-        **This page is public.** The ZIP from the app shows your phone's model, the folder the game is in and usually a picture of the last scene. It may also name other games you opened in Unidroid. There are no game files and no saves in it. If you'd rather not show that, leave it out and describe what you saw.
   - type: textarea
     id: more
-    attributes: { label: What did you see?, description: "If you can, attach the ZIP from Downloads › Unidroid reports. Please no game files." }
+    attributes: { label: Tell us more, description: "Where in the game, what you saw, and what should have been there. Attach the ZIP from Downloads › Unidroid reports if you can. Please no game files." }
     validations: { required: true }
   - type: input
     id: phone
-    attributes: { label: Phone and Unidroid version, placeholder: "Redmi Note 12, Alpha 45, fix 1" }
+    attributes: { label: Phone and Unidroid version, placeholder: "Redmi Note 12, Alpha 46" }
+  - type: textarea
+    id: facts
+    attributes: { label: What Unidroid wrote down, description: "The app fills this in. Without the app, leave it empty.", render: text }

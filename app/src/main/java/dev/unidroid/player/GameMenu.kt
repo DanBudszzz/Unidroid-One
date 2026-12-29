@@ -50,7 +50,7 @@ import java.util.UUID
  * edge of the screen, so that the game stays in sight. [keys]: where the engine writes down what the game listens to.
  */
 @SuppressLint("ViewConstructor", "SetTextI18n")
-class GameMenu(private val a: Activity, private val over: ControlOverlay, private val title: String, private val keys: File?, private val leave: () -> Unit, private val another: (() -> Unit)? = null) : ControlOverlay.Screens {
+class GameMenu(private val a: Activity, private val over: ControlOverlay, private val title: String, private val keys: File?, private val leave: () -> Unit, private val mark: ((Wrong) -> String?)? = null, private val another: (() -> Unit)? = null) : ControlOverlay.Screens {
     /** Dark, whatever the phone is set to: a light panel over a night scene hurts. */
     val c: Context = ContextThemeWrapper(a, R.style.Theme_Unidroid_Game).apply { applyOverrideConfiguration(Configuration().apply { fontScale = 0f; uiMode = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_YES }) }
     val panel = SidePanel(c)
@@ -95,7 +95,8 @@ class GameMenu(private val a: Activity, private val over: ControlOverlay, privat
         val l = over.layout(); val names = (if (over.heard().size > 1 && l.untouched()) ControlLayout.fitted(over.heard()) else l.current()).elements.map { it.label }
         addView(c.switchRow(R.drawable.ic_buttons, "Buttons on the screen", few(names, 2).ifEmpty { "None in this set yet" }, l.visible) { over.show(it); panel.again() }.low())
         addView(c.row(R.drawable.ic_layout, "Arrange the buttons") { panel.close { over.arrange() } }.low())
-        if (another != null) addView(c.row(R.drawable.ic_fix, "The picture looks wrong") { panel.go(wrong) }.low())
+        if (mark != null) addView(c.row(R.drawable.ic_warning, "Something is wrong", null, c.icon(R.drawable.ic_next, col(R.color.muted))) { panel.go(wrong) }.low())
+        else if (another != null) addView(c.row(R.drawable.ic_fix, "The picture looks wrong") { panel.go(differently) }.low())
     }
     /** The game does it itself, as with its own button; the menu only passes it on. */
     private fun quick(what: Int) { panel.close(); over.postDelayed({ runCatching { GamePictures.wish(what) }; note(if (what == 1) "Quick save" else "Quick load") }, 260) }
@@ -139,7 +140,18 @@ class GameMenu(private val a: Activity, private val over: ControlOverlay, privat
         return object : HorizontalScrollView(c) { override fun getSolidColor() = col(R.color.ground) }.apply { addView(line); isHorizontalScrollBarEnabled = false; isHorizontalFadingEdgeEnabled = true; setFadingEdgeLength(c.dp(28)); overScrollMode = View.OVER_SCROLL_NEVER }
     }
 
-    private val wrong = SidePanel.Page("The picture looks wrong") {
+    private val wrong: SidePanel.Page = SidePanel.Page("What is wrong?") {
+        addView(c.muted("Unidroid keeps this moment and a picture of it for a report.").pad(24, 0, 24, 8))
+        for ((w, icon) in listOf(Wrong.PICTURE to R.drawable.ic_screen, Wrong.SOUND to R.drawable.ic_sound, Wrong.SLOW to R.drawable.ic_slow, Wrong.TEXT to R.drawable.ic_text, Wrong.TOUCH to R.drawable.ic_tap, Wrong.OTHER to R.drawable.ic_more))
+            addView(c.row(icon, w.title) { val says = mark?.invoke(w); panel.back(); panel.go(kept(w, says)) }.low())
+    }
+    private fun kept(w: Wrong, says: String?) = SidePanel.Page("It's in the log") {
+        if (says != null) addView(c.text(says).pad(24, 4, 24, 8))
+        addView(c.muted("You can report it from the game's page once you leave. Play on, and note more if you see it.").pad(24, 4, 24, 20))
+        addView(c.pill("Carry on", R.drawable.ic_play) { panel.close() }.at(l = 20, r = 20))
+        if (w == Wrong.PICTURE && another != null) addView(c.pill("Draw it another way", kind = Look.Kind.SOFT) { panel.go(differently) }.at(l = 20, r = 20, t = 8))
+    }
+    private val differently = SidePanel.Page("Draw it another way") {
         addView(c.text("If it is black or pink or has parts missing, Unidroid can draw it another way.").pad(24, 4, 24, 0))
         addView(c.muted("The game starts again for that, so save first. You can go back to the normal way on the game's page.").pad(24, 10, 24, 20))
         addView(c.pill("Start again") { another?.invoke() }.at(l = 20, r = 20)); addView(c.pill("Not now", kind = Look.Kind.PLAIN) { panel.back() }.at(l = 20, r = 20, t = 4))

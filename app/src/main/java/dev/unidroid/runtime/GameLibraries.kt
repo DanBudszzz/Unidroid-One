@@ -21,6 +21,10 @@ object GameLibraries {
     /** The game left the screen or came back: what the engine plays itself it stops on its own, this library has to be told. */
     fun quiet(on: Boolean) { if (sounds) try { hush(on) } catch (_: UnsatisfiedLinkError) { } }
 
+    /** How loud it got since the last time this was asked (thousandths), -1 for games whose sound the engine plays itself. */
+    fun heard(): Int = if (sounds) try { loudest() } catch (_: UnsatisfiedLinkError) { -1 } else -1
+
+    @JvmStatic private external fun loudest(): Int
     @JvmStatic private external fun hush(on: Boolean)
     @JvmStatic private external fun find(library: String, function: String): Long
 }

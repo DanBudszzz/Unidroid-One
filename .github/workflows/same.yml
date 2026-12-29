@@ -1,0 +1,28 @@
+# The app gives every report a code made of the game, what is wrong and, if it stops, where. When a new report has the same code
+# as an earlier one, this says so on the new one. Nothing is closed: the same trouble on another phone is worth knowing.
+name: Same reports
+on:
+  issues: { types: [opened] }
+  workflow_dispatch:
+    inputs:
+      title: { description: "Try it out with a title; nothing is written", required: true }
+permissions: { issues: write }
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: ${{ github.event.issue.title || inputs.title }}
+          NUMBER: ${{ github.event.issue.number || 0 }}
+        # what someone wrote in an issue only ever comes in as a variable, and only the code is used of it
+        run: |
+          code=$(grep -oE 'U-[A-HJ-NP-Z2-9]{6}' <<< "$TITLE" | tail -n 1 || true)
+          if [ -z "$code" ]; then echo "No code in the title."; exit 0; fi
+          same=$(gh issue list --state all --limit 1000 --json number,title --jq "[.[] | select(.number != $NUMBER and (.title | contains(\"$code\"))) | .number] | sort | map(\"#\(.)\") | .[:10] | join(\", \")")
+          echo "$code: ${same:-nothing earlier}"
+          if [ -n "$same" ] && [ "$NUMBER" != 0 ]; then
+            gh issue comment "$NUMBER" --body "Reported before with the same code ($code): $same. Both stay open, because the same trouble on another phone helps to find the cause."
+          fi

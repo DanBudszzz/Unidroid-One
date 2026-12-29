@@ -42,6 +42,7 @@ namespace Unidroid.Compat.EngineBridge
             PcMonitor.Start();
             PcWatch.Count();
             try { PcRead.Start(); } catch (Exception e) { Debug.LogWarning("[Unidroid] engine bridge: no help with reading: " + e); }
+            try { PcRun.Start(); } catch (Exception e) { Debug.LogWarning("[Unidroid] engine bridge: no log of the run: " + e.Message); }
             try { PcLow.Start(); } catch (Exception e) { Debug.LogWarning("[Unidroid] engine bridge: nothing is noticed: " + e); }
             // loading ahead makes scenes open faster and takes memory a small phone doesn't have
             if (!PcWays.Off("preload") && !PcLow.IsOn) PcResources.Preload();
@@ -67,7 +68,7 @@ namespace Unidroid.Compat.EngineBridge
             string folder = Path.GetDirectoryName(UnidroidEnv.FilePath), options = Path.Combine(folder, "play.txt");
             var chosen = File.Exists(options) ? File.ReadAllLines(options) : new string[0];
             PcKeys.Off = chosen.Contains("tapkeys=0"); UnidroidSettings.Overlay = chosen.Contains("overlay=1");
-            PcLow.Read(chosen, folder); PcRead.Read(chosen, folder);
+            PcLow.Read(chosen, folder); PcRead.Read(chosen, folder); PcRun.Read(chosen);
             var size = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(UnidroidEnv.FilePath), "\"screen\"\\s*:\\s*\"(\\d+)x(\\d+)\"");
             int w = size.Success ? int.Parse(size.Groups[1].Value) : 1920, h = size.Success ? int.Parse(size.Groups[2].Value) : 1080;
             if (PcLow.Height > 0 && h > PcLow.Height) { w = Mathf.RoundToInt(w * (float)PcLow.Height / h / 2) * 2; h = PcLow.Height; }   // low-end mode: the same picture in fewer pixels

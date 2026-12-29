@@ -60,7 +60,6 @@ class GameEntry(
     var product: String = "",
 ) {
     fun dir(lib: GameLibrary) = File(lib.gamesRoot, id)
-    fun logFile(lib: GameLibrary) = File(dir(lib), "last-run.log")
 
     /** Why it can't run here, null if nothing speaks against it. */
     val blocker: String? get() = findings.firstOrNull { it.severity == Severity.BLOCKER }?.text ?: if (backend == Backend.IL2CPP) dev.unidroid.hybrid.HybridPrep.IL2CPP_MESSAGE else null

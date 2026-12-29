@@ -23,10 +23,30 @@ A tiny copy of the screen (240 × 135) is looked at ten times a second.
 What it can't see: a character who should be there and isn't, or a wrong colour. For those there is "The picture looks wrong" in the
 menu, and the report.
 
+## The log of a run
+
+Every start of a game gets a folder of its own, `Unidroid/native/<game>/runs/<when>`. Nobody has to switch anything on, and the last
+five are kept.
+
+- `run.txt` begins with what was true for that run: the versions of Unidroid and the engine, phone, chip, memory, settings, low-end mode and why.
+- Every ten seconds comes a line with figures. From the app: pictures a second, how long the slow ones take, memory used and free, heat,
+  the media volume. From the engine: the longest wait, how loud it was, how many sounds played, textures, errors so far.
+- Everything that happens gets a line with its time: the first picture, a new scene, leaving the screen, Android asking for memory,
+  something Unidroid noticed, and how it ended. If the game broke down, Android is asked for the reason afterwards.
+- `engine.log` is what the engine and the game wrote, `android.log` what Android did, with the calls that led to a crash.
+
+"Something is wrong" in the menu over the game adds a line with what the player chose, and a picture of that moment.
+
 ## Reports
 
 When one of these happens, a ZIP with the logs and a picture goes into *Downloads › Unidroid reports*: once for each kind of trouble,
-never more than ten, and never sent anywhere. A switch turns it off.
+never more than ten, and never sent anywhere. A switch turns it off. It holds the last run and the two before, to compare; asked for
+twice, it is the same file.
+
+*Report it on GitHub* opens the form with everything filled in that is needed to see what it is about. Folders on the phone are left out
+of it, except for the end of a path. The title has a code, such as `U-K3F9QA`, made of the game, what is wrong and, for a game that stops,
+the place in the code. The same trouble has the same code on every phone, and a small [workflow](../.github/workflows/same.yml) links
+such reports. They all stay open: which phones have it and which don't is often what leads to the cause.
 
 ## Fixes from this page
 

@@ -169,6 +169,7 @@ static void one(Voice &v, float (*to)[2], float (*target)[2], int64_t start, int
     v.peak = top / 32768 * std::max(fabsf(target[0][0]), fabsf(target[0][1]));
     if (r.s.whole) { v.at = at; v.heard = (int64_t)at; } else { int64_t used = (int64_t)at; v.at = at - used; r.s.out = base + used; v.heard += used; if (v.known.frames > 0 && r.s.loop != Loop::ONCE) { int64_t e = r.s.loop == Loop::OWN && v.known.loopEnd > 0 ? v.known.loopEnd : v.known.frames, a = r.s.loop == Loop::OWN ? v.known.loopStart : 0; if (e > a && v.heard >= e) v.heard -= e - a; } }
 }
+static std::atomic<float> loudest{0};   // since the app asked last, for the log of the run
 static void mix(int16_t *out, int n) {
     static float sum[BLOCK][2]; struct Job { V v; float gain[2][2]; bool stopping; }; static std::vector<Job> jobs; memset(sum, 0, sizeof sum); int64_t start = now;
     if (!quiet) {
@@ -178,7 +179,7 @@ static void mix(int16_t *out, int n) {
     }
     float top = 0; static float hold = 1;   // too loud together: everything gets softer for a moment instead of crackling
     for (int i = 0; i < n; i++) { float a = std::max(fabsf(sum[i][0]), fabsf(sum[i][1])); top = std::max(top, a); if (a * hold > 32000) hold = 32000 / a; else hold = std::min(1.f, hold + 1.f / (RATE / 2)); out[i * 2] = (int16_t)lrintf(sum[i][0] * hold); out[i * 2 + 1] = (int16_t)lrintf(sum[i][1] * hold); }
-    loud = std::max(top / 32768, loud * .9f); work.notify_one();
+    loud = std::max(top / 32768, loud * .9f); if (top / 32768 > loudest) loudest = top / 32768; work.notify_one();
 }
 
 // ---- where it goes ---------------------------------------------------------------------------------------------------------
@@ -205,5 +206,7 @@ void pause(bool on, int who) {
     static std::mutex m; static int by = 0; std::lock_guard<std::mutex> g(m); by = on ? by | who : by & ~who; if (quiet == (by != 0)) return; quiet = by != 0; if (player) (*player)->SetPlayState(player, by ? SL_PLAYSTATE_PAUSED : SL_PLAYSTATE_PLAYING);
 }
 void say(const char *form, ...) { char t[400]; va_list a; va_start(a, form); vsnprintf(t, sizeof t, form, a); va_end(a); __android_log_print(ANDROID_LOG_INFO, "UnidroidSound", "%s", t); }
+int most() { return (int)(loudest.exchange(0) * 1000); }
 }
 extern "C" __attribute__((visibility("default"))) void Java_dev_unidroid_runtime_GameLibraries_hush(void *, void *, uint8_t on) { sound::pause(on, sound::BY_APP); }
+extern "C" __attribute__((visibility("default"))) int32_t Java_dev_unidroid_runtime_GameLibraries_loudest(void *, void *) { return sound::most(); }

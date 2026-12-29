@@ -21,6 +21,7 @@ import dev.unidroid.library.GameEntry
 import dev.unidroid.library.GameLibrary
 import dev.unidroid.player.GameActivity
 import dev.unidroid.player.Rescue
+import dev.unidroid.player.RunLog
 import dev.unidroid.player.Trouble
 import dev.unidroid.player.Ways
 import dev.unidroid.ui.Look.ask
@@ -117,6 +118,7 @@ object Play {
     private fun settle(a: Context, g: GameEntry, dir: File, began: Long, fresh: (String) -> File?): Int? {
         val mark = marks(a, g); val scene = runCatching { mark.readLines()[1].toLong() }.getOrNull(); val wish = fresh(GameActivity.WISH)?.readText()
         val stopped = fresh(GameActivity.STOPPED); val stuck = fresh(GameActivity.STUCK); val exit = if (Build.VERSION.SDK_INT >= 30) lastExit(a, began) else null
+        RunLog.newest(dir)?.let { finish(it, exit) }
         var words: String; val sure: Boolean
         val trouble = when {
             wish == "picture" -> { sure = true; words = ""; Trouble(Trouble.Kind.PICTURE) }
@@ -133,7 +135,7 @@ object Play {
         val had = Ways.of(dir); val next = Rescue.next(had, trouble, sure)
         if (next != null) Ways.keep(dir, Ways(next.left, next.slow, next.off, next.seen, next.tries, dev.unidroid.updates.Fixes.version(a, HybridPrep.appVersion(a))))
         AppLog.w("Rescue", "${g.title}: ${trouble.kind} in ${trouble.loop ?: trouble.functions.firstOrNull() ?: trouble.library}, sure $sure; ${next?.text()?.replace('\n', ' ') ?: "nothing left to try"}")
-        val changed = next != null && next.tries > had.tries
+        val changed = next != null && next.tries > had.tries; (trouble.functions.firstOrNull() ?: trouble.library)?.let { p -> RunLog.newest(dir)?.let { RunLog.add(it, "place $p") } }
         // the first time tells most: later on the game already runs some other way
         val report = Reports.automatic(a, g, trouble.kind.name.lowercase(), if (trouble.kind == Trouble.Kind.PICTURE) "The picture looked wrong or stayed empty." else words); val where = if (report != null) " A report about it is in Downloads, in “${Reports.FOLDER.name}”." else ""
         if (sure && changed) return next!!.tries
@@ -144,6 +146,16 @@ object Play {
             else -> "$words If it happens at the same place again, Unidroid plays around it."
         } + where)
         return 0
+    }
+
+    /** The run ended without a word of its own: Android knows more. */
+    private fun finish(run: File, exit: ApplicationExitInfo?) {
+        val r = RunLog.read(run); if (r.end != null) return
+        if (Build.VERSION.SDK_INT < 30 || exit == null) { RunLog.add(run, r.began, "ended without a reason that Android knows", File(run, RunLog.FILE).lastModified()); return }
+        val how = when (exit.reason) { ApplicationExitInfo.REASON_CRASH -> "with an error"; ApplicationExitInfo.REASON_CRASH_NATIVE -> "with an error in machine code"; ApplicationExitInfo.REASON_ANR -> "because it stopped answering"; ApplicationExitInfo.REASON_LOW_MEMORY -> "because Android needed the memory"
+            ApplicationExitInfo.REASON_SIGNALED -> "by signal ${exit.status}"; ApplicationExitInfo.REASON_EXIT_SELF -> "by its own doing, code ${exit.status}"; ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "from outside, by the player"; else -> "by Android, reason ${exit.reason}" }
+        RunLog.add(run, r.began, "ended $how, with ${exit.rss shr 10} MB in use${exit.description?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""}", exit.timestamp)
+        if (exit.reason == ApplicationExitInfo.REASON_ANR) runCatching { exit.traceInputStream?.use { s -> File(run, "threads.txt").outputStream().use { o -> val b = ByteArray(1 shl 16); var n = 0; while (n < 1 shl 20) { val k = s.read(b); if (k < 0) break; o.write(b, 0, k); n += k } } } }
     }
 
     private fun lastExit(a: Context, began: Long): ApplicationExitInfo? = if (Build.VERSION.SDK_INT < 30) null else runCatching {

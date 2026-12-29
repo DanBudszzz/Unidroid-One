@@ -8,7 +8,9 @@ import android.os.Build
 import dev.unidroid.hybrid.HybridPrep
 import dev.unidroid.library.GameEntry
 import dev.unidroid.library.GameLibrary
+import dev.unidroid.player.Evidence
 import dev.unidroid.player.LowEnd
+import dev.unidroid.player.RunWatch
 import dev.unidroid.ui.Look.at
 import dev.unidroid.ui.Look.muted
 import dev.unidroid.ui.Look.pad
@@ -47,13 +49,30 @@ object Verdict {
     fun form(template: String, vararg fields: Pair<String, String>) = "https://github.com/${Fixes.REPO}/issues/new?template=$template.yml" +
         fields.filter { it.second.isNotBlank() }.joinToString("") { (k, v) -> "&$k=" + URLEncoder.encode(v.trim().take(1200), "UTF-8").replace("+", "%20") }
 
-    private fun phone(): String { val maker = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }; return if (Build.MODEL.startsWith(maker, true)) Build.MODEL else "$maker ${Build.MODEL}" }
+    /** The longest address: browsers take far more, but GitHub passes it on to its sign-in page, where each % becomes three signs. */
+    private const val MOST = 4600
+    /** One more field, with as many of its lines as fit. */
+    fun fill(address: String, field: String, text: String): String {
+        if (text.isBlank()) return address; val b = StringBuilder(address).append("&$field="); var any = false
+        for (l in text.trim().lines()) { val e = URLEncoder.encode(l.take(400), "UTF-8").replace("+", "%20"); if (b.length + e.length + 3 > MOST) break; if (any) b.append("%0A"); b.append(e); any = true }
+        return if (any) b.toString() else address
+    }
+    /** What others reported about this game. */
+    fun known(g: GameEntry) = "https://github.com/${Fixes.REPO}/issues?q=" + URLEncoder.encode("is:issue \"${g.title.replace("\"", " ").trim()}\"", "UTF-8")
+
+    private fun phone() = RunWatch.phone()
     private fun version(c: Context) = Fixes.version(c, runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: "?")
 
     fun works(c: Context, g: GameEntry) = form("game-works", "title" to "${g.title} works", "game" to g.title, "phone" to "${phone()}, ${LowEnd.chipName(LowEnd.phone(c).chip)}",
         "lowend" to if (LowEnd.plan(c, g.settings.lowEnd, HybridPrep.dir(c, g)).level > 0) "On" else "Off", "unity" to (g.unityVersion ?: ""), "version" to version(c))
-    fun trouble(c: Context, g: GameEntry?, saw: String) = form("game", "title" to (g?.title ?: "Unidroid"), "game" to (g?.let { "${it.title} (Unity ${it.unityVersion ?: "version unknown"})" } ?: "None, it is about the app itself"),
-        "more" to saw, "phone" to "${phone()}, ${LowEnd.chipName(LowEnd.phone(c).chip)}, Android ${Build.VERSION.RELEASE}, Unidroid ${version(c)}")
+    /** The run says which version of Unidroid it was; that isn't always the one that is there now. */
+    fun trouble(c: Context, g: GameEntry?, case: Reports.Case?, saw: String): String {
+        val what = case?.what?.form ?: ""
+        val f = form("game", "title" to if (g == null) "Unidroid" else "${g.title}${if (what.isEmpty()) "" else ": ${what.replaceFirstChar { it.lowercase() }}"}${case?.let { " (${it.code})" } ?: ""}",
+            "game" to (g?.let { "${it.title} (Unity ${it.unityVersion ?: "version unknown"})" } ?: "None, it is about the app itself"), "what" to what, "more" to Evidence.scrub(saw),
+            "phone" to "${phone()}, ${LowEnd.chipName(LowEnd.phone(c).chip)}, Android ${Build.VERSION.RELEASE}, Unidroid ${case?.run?.head?.get("app") ?: version(c)}")
+        return if (case?.run == null) f else fill(f, "facts", Evidence.scrub(case.facts()))
+    }
 
     fun open(a: Activity, address: String) = runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }.onFailure { a.tell("No browser found", "The form is a page on GitHub: github.com/${Fixes.REPO}, under Issues.") }
 

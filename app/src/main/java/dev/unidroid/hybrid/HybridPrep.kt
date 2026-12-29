@@ -1187,8 +1187,10 @@ object HybridPrep {
         dev.unidroid.player.Noticed.begin(json.parentFile!!, dev.unidroid.updates.Fixes.version(context, appVersion(context)))
         // low-end mode's hands are in Unidroid's own process
         val low = if (inProcess) dev.unidroid.player.LowEnd.plan(context, g.settings.lowEnd, json.parentFile!!) else dev.unidroid.player.LowEnd.Plan(0, 0, null)
+        val run = runCatching { dev.unidroid.player.RunLog.begin(json.parentFile!!, dev.unidroid.player.RunWatch.head(context, g, dev.unidroid.updates.Fixes.version(context, appVersion(context)), engine, low, json.parentFile!!)) }.onFailure { AppLog.w("Native", "no log for this run: $it") }.getOrNull()
         File(json.parentFile, "play.txt").writeText("fill=${if (g.settings.fillScreen) 1 else 0}\ntapkeys=${if (g.settings.tapKeys) 1 else 0}\n" +
-            "larger=${if (g.settings.largerText) 1 else 0}\nlow=${low.level}\nheight=${low.height}\nfull=${screen(prepared).second}\nrest=${if (inProcess && dev.unidroid.player.LowEnd.rests(context)) 1 else 0}\n")
+            "larger=${if (g.settings.largerText) 1 else 0}\nlow=${low.level}\nheight=${low.height}\nfull=${screen(prepared).second}\nrest=${if (inProcess && dev.unidroid.player.LowEnd.rests(context)) 1 else 0}\n" +
+            (run?.let { "run=${File(it, dev.unidroid.player.RunLog.FILE).path}\nbegan=${dev.unidroid.player.RunLog.read(it).began}\n" } ?: ""))
         if (!inProcess) {
             // Unidroid runs as a 32-bit app here (32-bit translation layer): start the 64-bit runner app itself.
             AppLog.i("Native", "launching ${g.title} in the runner app (Unidroid is 32-bit here)")
@@ -1202,11 +1204,12 @@ object HybridPrep {
         val cfg = LaunchConfig(
             gameId = g.id, title = g.title, packagePath = prepared.optString("playerPackage").takeIf { it.isNotEmpty() && File(it).isFile } ?: apk.path,
             runtimeDir = rt.path, saveDir = File(dir(context, g), "saves").apply { mkdirs() }.path,
-            logPath = g.logFile(lib).path, keyOverlay = g.settings.keyOverlay,
+            logPath = run?.let { File(it, dev.unidroid.player.RunLog.ANDROID).path } ?: "", keyOverlay = g.settings.keyOverlay,
             picture = screen(prepared).let { (w, h) -> dev.unidroid.player.LowEnd.fit(if (g.settings.fillScreen) 0 else w, h, low.height) }.let { (w, h) -> dev.unidroid.player.Picture(w, h) },
             fingerMouse = g.settings.fingerMouse, low = low.level,
         )
         AppLog.i("Native", "launching ${g.title} with the 64-bit runner (${apk.path})")
-        return cfg.toIntent(context).putExtra("unidroid.runner", json.path)
+        File(g.dir(lib), "last-run.log").delete()   // where it was before Alpha 46
+        return cfg.toIntent(context).putExtra("unidroid.runner", json.path).putExtra(dev.unidroid.player.GameActivity.RUN, run?.path)
     }
 }

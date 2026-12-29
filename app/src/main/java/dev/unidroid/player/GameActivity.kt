@@ -48,6 +48,8 @@ class GameActivity : Activity() {
     /** Since when the game itself is on the screen (ms), for "Did it work?" (ui/Verdict.kt). */
     private var seen = 0L
     private var loading: LoadingCard? = null
+    /** Writes the log of this run. */
+    private var watch: RunWatch? = null
     private val artDir: File? by lazy { intent.getStringExtra(ART_DIR)?.let { File(it) } }
     private val camera by lazy { android.os.HandlerThread("scene").apply { start() }.let { android.os.Handler(it.looper) } }
     private val again = object : Runnable { override fun run() { keepScene(0); camera.postDelayed(this, 45_000) } }
@@ -60,6 +62,7 @@ class GameActivity : Activity() {
         // Android brought this back after the game had stopped: the library is the one to start it again, another way
         if (savedInstanceState != null && notes()?.let { File(it, STOPPED).isFile } == true) { finish(); return }
         startLog(c)
+        watch = intent.getStringExtra(RUN)?.let { File(it) }?.takeIf { it.isDirectory }?.let { RunWatch(applicationContext.let { x -> (x as? RedirectingContext)?.baseContext ?: x }, it, RunLog.read(it).began, camera) }
         Log.i(TAG, "Launching ${c.title} runtime=${c.runtimeDir}")
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_FULLSCREEN)
@@ -85,7 +88,7 @@ class GameActivity : Activity() {
         val root = GameFrame(this, b.view, c.picture, c.fingerMouse, b::injectEvent).also { frame = it }
         overlay = ControlOverlay(this, b.view, root::toGame, ControlStore(ControlFiles.forGame(c.gameId)), c.keyOverlay, false).also {
             root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            menu = GameMenu(this, it, c.title, notes()?.let { f -> File(f, "keys.txt") }, { quitGame() }) { anotherWay(false) }.apply { onMenu = { open -> bridge?.windowFocusChanged(!open) } }
+            menu = GameMenu(this, it, c.title, notes()?.let { f -> File(f, "keys.txt") }, { quitGame() }, watch?.let { { w -> wrong(w) } }) { anotherWay(false) }.apply { onMenu = { open -> bridge?.windowFocusChanged(!open) } }
         }
         setContentView(root)
         b.view.requestFocus()
@@ -148,13 +151,13 @@ class GameActivity : Activity() {
         super.onResume()
         hideSystemUi()
         if (playing) camera.postDelayed(again, 20_000)
-        bridge?.resume(); GameLibraries.quiet(false); seen = android.os.SystemClock.elapsedRealtime(); pulse.restart()
+        watch?.event("on the screen"); bridge?.resume(); GameLibraries.quiet(false); seen = android.os.SystemClock.elapsedRealtime(); pulse.restart()
     }
 
     override fun onPause() {
         overlay?.releaseInputs()
         if (playing) { camera.removeCallbacks(again); keepScene(300) }
-        pulse.stop(); super.onPause()
+        watch?.event("left the screen"); pulse.stop(); super.onPause()
         if (playing) artDir?.parentFile?.let { dev.unidroid.ui.Verdict.add(it, (android.os.SystemClock.elapsedRealtime() - seen) / 1000) }
         bridge?.pause(); GameLibraries.quiet(true)
     }
@@ -171,12 +174,12 @@ class GameActivity : Activity() {
     }
 
     override fun onLowMemory() {
-        super.onLowMemory()
+        super.onLowMemory(); watch?.event("Android is short of memory")
         bridge?.lowMemory()
     }
 
     override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
+        super.onTrimMemory(level); watch?.event("Android asks for memory, level $level")
         bridge?.trimMemory(level)
     }
 
@@ -226,7 +229,7 @@ class GameActivity : Activity() {
     override fun onGenericMotionEvent(event: MotionEvent): Boolean = frame?.takeIf { listening }?.fromWindow(event) ?: super.onGenericMotionEvent(event)
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        touched = android.os.SystemClock.uptimeMillis()
+        touched = android.os.SystemClock.uptimeMillis(); if (ev.actionMasked == MotionEvent.ACTION_DOWN) watch?.touch()
         // while the card is there nobody plays yet: a tap must not press something behind it
         if (loading != null || pulse.asks) return super.dispatchTouchEvent(ev)
         val o = overlay
@@ -251,7 +254,7 @@ class GameActivity : Activity() {
         runOnUiThread { finish() }
     }
     /** The library then knows that the game didn't stop by itself. */
-    private fun ended() { artDir?.parentFile?.let { File(it, dev.unidroid.ui.Play.RUNNING).delete() } }
+    private fun ended() { watch?.end("by the player"); artDir?.parentFile?.let { File(it, dev.unidroid.ui.Play.RUNNING).delete() } }
 
     // ---- when it doesn't go well -----------------------------------------------------------------------------
 
@@ -265,11 +268,12 @@ class GameActivity : Activity() {
         private fun away() { sheet?.let { frame?.removeView(it) }; sheet = null }
         /** From now on; also when someone chose to wait on. */
         fun restart() { stop(); away(); since = android.os.SystemClock.uptimeMillis(); hand.postDelayed(this, 2000) }
-        fun stop() { hand.removeCallbacks(this) }
+        fun stop() { hand.removeCallbacks(this); watch?.rest() }
         override fun run() {
             val now = android.os.SystemClock.uptimeMillis(); val n = runCatching { dev.unidroid.runtime.GameWatch.beats() }.getOrDefault(-1)
             val alive = n != last; if (alive || !playing || n < 0) { last = n; since = now; if (!empty) away() }
-            else if (now - since > QUIET && sheet == null) sheet = frame?.let { StuckSheet.on(this@GameActivity, it, { anotherWay(true) }) { quitNow() } }
+            else if (now - since > QUIET && sheet == null) { watch?.event("no new picture for ${QUIET / 1000} s"); sheet = frame?.let { StuckSheet.on(this@GameActivity, it, { anotherWay(true) }) { quitNow() } } }
+            if (playing && n >= 0) watch?.beat(n)
             if (alive && playing && menu?.isOpen != true) runCatching { eyes() }
             hand.postDelayed(this, 2000)
         }
@@ -291,16 +295,24 @@ class GameActivity : Activity() {
         private var eye: Noticer? = null; private var empty = false
     }
     private var touched = 0L
-    private fun note(line: String) { notes()?.let { Noticed.add(it, line) }; Log.i(TAG, "noticed: $line") }
+    private fun note(line: String) { notes()?.let { Noticed.add(it, line) }; watch?.event("noticed $line"); Log.i(TAG, "noticed: $line") }
     /** The library writes it; here is only what is to be seen now, and why (ui/Reports.kt). */
     private fun report(kind: String, why: String) {
-        val to = notes() ?: return; if ("reported=$kind" in Noticed.of(to).lines) return
+        watch?.event(RunLog.mark(Wrong.found(kind), "unidroid", null, why)); val to = notes() ?: return; if ("reported=$kind" in Noticed.of(to).lines) return
         picture(0) { b -> runCatching { File(to, dev.unidroid.ui.Reports.PICTURE).outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) } }; File(to, dev.unidroid.ui.Reports.DUE).writeText("$kind\n$why\n") }
     }
 
+    /** The player says that something is wrong right now: this moment goes into the log, with its picture. Back comes what Unidroid can say about it at once. */
+    private fun wrong(what: Wrong): String? {
+        val w = watch ?: return null; var n = 1; while (w.file("wrong-$n.jpg").exists() || n in marked) n++; marked += n; val name = "wrong-$n.jpg"
+        w.event(RunLog.mark(what, "player", name)); picture(0) { b -> runCatching { w.file(name).outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) } } }
+        return when { what == Wrong.SOUND && w.volume == 0 -> "Your phone's media volume is at 0."; what == Wrong.SLOW && cfg?.low == 0 -> "Low-end mode can make it faster. You find it on the game's page."; else -> null }
+    }
+    private val marked = HashSet<Int>()
+
     /** Ends the game so that the library starts it differently (ui/Play.kt). [hangs]: find out first what it hangs in. */
     fun anotherWay(hangs: Boolean) {
-        val to = notes() ?: return quitGame()
+        val to = notes() ?: return quitGame(); watch?.end(if (hangs) "because it stopped answering" else "to be drawn another way")
         kotlin.concurrent.thread {
             // a game that hangs may keep whoever asks it waiting: then it goes without an answer
             val asked = kotlin.concurrent.thread { if (hangs) runCatching { dev.unidroid.runtime.GameWatch.look() } }; asked.join(4000)
@@ -312,7 +324,7 @@ class GameActivity : Activity() {
 
     private fun card(c: LaunchConfig): LoadingCard? {
         val f = intent.getIntArrayExtra(CARD)?.takeIf { it.size == 3 } ?: return null; val runner = intent.getStringExtra("unidroid.runner") ?: return null
-        return LoadingCard(this, c.title, dev.unidroid.library.Field(f[0], f[1], f[2]), intent.getStringExtra(ART)?.let { File(it) }, File(File(runner).parentFile, "runner.log"), intent.getIntExtra(AGAIN, 0), { anotherWay(true) }) { playing = true; loading = null; seen = android.os.SystemClock.elapsedRealtime(); artDir?.parentFile?.let { File(it, dev.unidroid.ui.Play.RUNNING).appendText("\n${System.currentTimeMillis()}") }; pulse.restart(); camera.postDelayed(again, 20_000) }
+        return LoadingCard(this, c.title, dev.unidroid.library.Field(f[0], f[1], f[2]), intent.getStringExtra(ART)?.let { File(it) }, File(File(runner).parentFile, "runner.log"), intent.getIntExtra(AGAIN, 0), { anotherWay(true) }) { playing = true; watch?.event("first picture"); loading = null; seen = android.os.SystemClock.elapsedRealtime(); artDir?.parentFile?.let { File(it, dev.unidroid.ui.Play.RUNNING).appendText("\n${System.currentTimeMillis()}") }; pulse.restart(); camera.postDelayed(again, 20_000) }
     }
 
     /** What is on the screen becomes the game's picture in the library. [wait]: how long the caller can stand still for it (ms). */
@@ -335,7 +347,7 @@ class GameActivity : Activity() {
             f.delete()
             // Apps can only read their own log lines, so no filter is needed;
             // this also catches native crash dumps from the game process.
-            logcat = ProcessBuilder("logcat", "-v", "threadtime", "-T", "1", "-f", f.path)
+            logcat = ProcessBuilder("logcat", "-v", "threadtime", "-T", "1", "-r", "2048", "-n", "1", "-f", f.path)
                 .redirectErrorStream(true)
                 .start()
         }.onFailure { Log.w(TAG, "logcat capture failed", it) }
@@ -363,6 +375,8 @@ class GameActivity : Activity() {
         const val CARD = "dev.unidroid.card"; const val ART = "dev.unidroid.art"; const val ART_DIR = "dev.unidroid.art_dir"
         /** How many other ways were tried before this start. */
         const val AGAIN = "dev.unidroid.again"
+        /** The folder for the log of this run (RunLog.kt). */
+        const val RUN = "unidroid.run"
         const val STOPPED = "stopped.txt"; const val STUCK = "stuck.txt"; const val WISH = "wish.txt"
         /** So long nothing new may come before it is worth a word (ms): large scenes load for a while on a slow phone. */
         const val QUIET = 25_000L

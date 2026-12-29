@@ -46,7 +46,9 @@ Both answers help, and [there is a form for each](../../issues/new/choose).
 
 - **It works.** Say how far you got and on which phone. After a check it goes into the list above, marked as reported by a player.
   Phones with a Mali chip or from MediaTek are especially welcome: none has been tested here yet.
-- **It doesn't.** The app puts a report with a picture into *Downloads › Unidroid reports*. Attach it. Nothing is ever sent by itself.
+- **It doesn't.** Open the menu over the game and choose *Something is wrong*, or later *Report a problem* on the game's page. The form
+  comes filled in, and the report with the log and a picture is in *Downloads › Unidroid reports*. Attach it. Nothing is ever sent by itself.
+  Somebody reported the same already? Send yours too: another phone is another clue, and equal reports are linked to each other.
 
 Issues are public. A report shows your phone's model, the folder the game is in and usually a picture of the last scene, and it may
 name other games you opened in Unidroid. There are no game files and no saves in it.

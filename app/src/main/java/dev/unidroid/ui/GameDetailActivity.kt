@@ -19,7 +19,9 @@ import dev.unidroid.library.Field
 import dev.unidroid.library.GameEntry
 import dev.unidroid.library.GameLibrary
 import dev.unidroid.player.Noticed
+import dev.unidroid.player.RunLog
 import dev.unidroid.player.Ways
+import dev.unidroid.player.Wrong
 import dev.unidroid.runtime.UniversalEngine
 import dev.unidroid.ui.Look.ask
 import dev.unidroid.ui.Look.at
@@ -41,6 +43,7 @@ import dev.unidroid.ui.Look.sheet
 import dev.unidroid.ui.Look.switchRow
 import dev.unidroid.ui.Look.tell
 import dev.unidroid.ui.Look.text
+import java.io.File
 import dev.unidroid.ui.Look.wide
 
 /** One game: its card, how it is played, and what there is to know about it. */
@@ -70,7 +73,7 @@ class GameDetailActivity : Screen() {
         if (Preparing.running(g)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Preparing.wanted == g.id && Preparing.of(g) == null && Preparing.ready(this, g) == Ready.YES && hasWindowFocus()) { Play.play(this, g); return }
         val c = Card(this, g, { f -> line(iconButton(R.drawable.ic_back, "Back", f.over) { onBackPressed() }, View(this).at(0, 1, 1f), iconButton(R.drawable.ic_more, "More", f.over) { more() }).pad(4, 4, 4, 4) }, null, null); card = c
-        val rest = column(); Play.endedBadly(this, g)?.let { rest.addView(ended(it)) }; if (Verdict.asks(this, g)) rest.addView(verdict())
+        val rest = column(); val bad = Play.endedBadly(this, g); if (bad != null) rest.addView(ended(bad)) else if (marked.isNotEmpty()) rest.addView(marked()) else if (Verdict.asks(this, g)) rest.addView(verdict())
         if (g.blocker == null) rest.addView(playing()); rest.addView(about())
         fun scroller(v: View) = ScrollView(this).apply { addView(v); isVerticalScrollBarEnabled = false; clipToPadding = false }
         val root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.ground)) }; val dark = Field.contrast(c.field.ground, -1) > 3f; val list = if (wide) scroller(rest) else scroller(column(c.view, rest))
@@ -84,6 +87,13 @@ class GameDetailActivity : Screen() {
 
     private fun ended(what: String): View = column(line(icon(R.drawable.ic_warning, getColor(R.color.warn)), text(what, Look.Type.ITEM).at(0, WRAP_CONTENT, 1f, l = 14)),
         line(pill("See what happened", kind = Look.Kind.SOFT) { Play.noted(this, game); report() }.at(WRAP_CONTENT, WRAP_CONTENT), pill("Dismiss", kind = Look.Kind.PLAIN) { Play.noted(this, game); build() }.at(WRAP_CONTENT, WRAP_CONTENT, l = 4)).at(t = 12, l = 38))
+        .pad(16, 16, 16, 12).apply { background = shape(getColor(R.color.surface), dp(18).toFloat(), dp(1), getColor(R.color.outline)) }.at(l = 16, r = 16, t = 16)
+
+    /** What the player noted from the game's menu during the last run, until it is reported or dismissed. */
+    private var marked: List<Wrong> = emptyList()
+    private fun marks(): List<Wrong> = RunLog.newest(HybridPrep.dir(this, game))?.takeIf { !File(it, RunLog.TOLD).exists() }?.let { r -> RunLog.read(r).marks.filter { it.player }.map { it.what }.distinct() }.orEmpty()
+    private fun marked(): View = column(line(icon(R.drawable.ic_info, getColor(R.color.muted)), column(text("You noted something wrong", Look.Type.ITEM), muted(marked.joinToString(", ") { it.title } + ". Unidroid kept the log and a picture.").at(t = 2)).at(0, WRAP_CONTENT, 1f, l = 14)),
+        line(pill("Report it", kind = Look.Kind.SOFT) { report() }.at(WRAP_CONTENT, WRAP_CONTENT), pill("Dismiss", kind = Look.Kind.PLAIN) { marked = emptyList(); RunLog.newest(HybridPrep.dir(this, game))?.let { runCatching { File(it, RunLog.TOLD).createNewFile() } }; build() }.at(WRAP_CONTENT, WRAP_CONTENT, l = 4)).at(t = 12, l = 38))
         .pad(16, 16, 16, 12).apply { background = shape(getColor(R.color.surface), dp(18).toFloat(), dp(1), getColor(R.color.outline)) }.at(l = 16, r = 16, t = 16)
 
     private fun answer(what: String) { Verdict.said(this, game, what); build() }
@@ -109,7 +119,7 @@ class GameDetailActivity : Screen() {
 
     /** What low-end mode comes to for this game; asking for the graphics chip's name takes a moment the first time. */
     private var low: String? = null
-    private fun lower() { Look.background { val t = runCatching { LowEndSheet.now(this, game) }.getOrNull(); Look.onMain { if (!isDestroyed) { low = t; build() } } } }
+    private fun lower() { Look.background { val t = runCatching { LowEndSheet.now(this, game) }.getOrNull(); val m = runCatching { marks() }.getOrDefault(emptyList()); Look.onMain { if (!isDestroyed) { low = t; marked = m; build() } } } }
 
     @Deprecated("Activity result API needs androidx; this is fine for a framework-only app.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) { super.onActivityResult(requestCode, resultCode, data); if (resultCode == RESULT_OK && requestCode in SavesSheet.FILE..SavesSheet.FOLDER) data?.data?.let { SavesSheet.chosen(this, game, requestCode, it) { build() } } }

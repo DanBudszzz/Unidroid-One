@@ -9,9 +9,9 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="EngineBridge.cs;EngineBridgeModule.cs;GameStart.cs;PcGame.cs;PcNames.cs;PcMemory.cs;NewerUnity.cs;NewElements.cs;NewRenderer.cs;PcNative.cs;PcResources.cs;PcEncodings.cs;NewPainter.cs;PcScripts.cs;PcStructs.cs;PcWays.cs;PcWatch.cs;PcLow.cs" />
+    <Compile Include="EngineBridge.cs;EngineBridgeModule.cs;GameStart.cs;PcGame.cs;PcNames.cs;PcMemory.cs;NewerUnity.cs;NewElements.cs;NewRenderer.cs;PcNative.cs;PcResources.cs;PcEncodings.cs;NewPainter.cs;PcScripts.cs;PcStructs.cs;PcWays.cs;PcWatch.cs;PcLow.cs;PcRun.cs" />
     <Compile Include="PcRead.cs;PcKeys.cs;PcInherited.cs;PcMonitor.cs;PcVideo.cs;PcFonts.cs;PcAnsi.cs;PcLoops.cs" />
-    <Reference Include="mscorlib;System;System.Core;Mono.Cecil;UnityEngine.CoreModule;UnityEngine.AnimationModule;UnityEngine.AssetBundleModule;UnityEngine.PhysicsModule;UnityEngine.Physics2DModule;UnityEngine.TextCoreFontEngineModule;UnityEngine.TextRenderingModule;UnityEngine.UIElementsModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.InputLegacyModule;UnityEngine.VideoModule;UnityEngine.TerrainModule;UnityEngine.AndroidJNIModule;Unidroid.Runtime"><Private>false</Private></Reference>
+    <Reference Include="mscorlib;System;System.Core;Mono.Cecil;UnityEngine.CoreModule;UnityEngine.AnimationModule;UnityEngine.AssetBundleModule;UnityEngine.AudioModule;UnityEngine.PhysicsModule;UnityEngine.Physics2DModule;UnityEngine.TextCoreFontEngineModule;UnityEngine.TextRenderingModule;UnityEngine.UIElementsModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.InputLegacyModule;UnityEngine.VideoModule;UnityEngine.TerrainModule;UnityEngine.AndroidJNIModule;Unidroid.Runtime"><Private>false</Private></Reference>
   </ItemGroup>
   <ItemGroup><ProjectReference Include="pc-input/PcInput.csproj"><ReferenceOutputAssembly>false</ReferenceOutputAssembly></ProjectReference></ItemGroup>
   <!-- the DLL just built goes inside this one, as text: the engine has no resources for DLLs it loads itself -->

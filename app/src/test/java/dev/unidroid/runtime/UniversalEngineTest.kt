@@ -89,6 +89,6 @@ class UniversalEngineTest {
         val meta = dev.unidroid.assets.DotNetMeta(dll)
         assertEquals("Unidroid.Compat.EngineBridge", meta.assemblyName)
         // the engine refuses a module that needs a library it doesn't have
-        assertEquals(emptySet<String>(), meta.assemblyRefs.toSet() - setOf("mscorlib", "System", "System.Core", "Mono.Cecil", "UnityEngine.CoreModule", "UnityEngine.AnimationModule", "UnityEngine.AssetBundleModule", "UnityEngine.PhysicsModule", "UnityEngine.Physics2DModule", "UnityEngine.TextCoreFontEngineModule", "UnityEngine.TextRenderingModule", "UnityEngine.UIElementsModule", "UnityEngine.UI", "UnityEngine.UIModule", "UnityEngine.InputLegacyModule", "UnityEngine.VideoModule", "UnityEngine.TerrainModule", "UnityEngine.AndroidJNIModule", "Unidroid.Runtime"))
+        assertEquals(emptySet<String>(), meta.assemblyRefs.toSet() - setOf("mscorlib", "System", "System.Core", "Mono.Cecil", "UnityEngine.CoreModule", "UnityEngine.AnimationModule", "UnityEngine.AssetBundleModule", "UnityEngine.AudioModule", "UnityEngine.PhysicsModule", "UnityEngine.Physics2DModule", "UnityEngine.TextCoreFontEngineModule", "UnityEngine.TextRenderingModule", "UnityEngine.UIElementsModule", "UnityEngine.UI", "UnityEngine.UIModule", "UnityEngine.InputLegacyModule", "UnityEngine.VideoModule", "UnityEngine.TerrainModule", "UnityEngine.AndroidJNIModule", "Unidroid.Runtime"))
     }
 }

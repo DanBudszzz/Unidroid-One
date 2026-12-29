@@ -1,5 +1,19 @@
 # Changes
 
+## Alpha 46 (2026-12-29)
+
+**A log of every start**
+- Each start of a game has its own log: versions, phone and settings as they were for that run, a line with speed, memory, heat and sound every ten seconds, and everything that happened in between. The last five starts are kept. [What is in it](docs/REPAIRS.md#the-log-of-a-run)
+- "Something is wrong" in the game's menu notes the moment with a picture. The game's page offers to report it later.
+
+**Better reports**
+- A report begins with what matters: what was wrong, how the run went, the errors and where they came from. Android's own log is in it too, so a game that breaks down says where.
+- There is one ZIP for each run. Asking again gives the same file, not another copy.
+- "Report it on GitHub" asks what was wrong and fills in the whole form. The same trouble with the same game has the same code in the title, and this page links such reports to each other.
+
+**Repaired**
+- A report named the version of Unidroid and the low-end mode of today, not those of the run it is about.
+
 ## Alpha 45 (2026-12-29)
 
 **Sound made with FMOD Studio, Wwise and CRIWARE**
