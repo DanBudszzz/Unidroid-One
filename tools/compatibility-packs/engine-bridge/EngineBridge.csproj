@@ -1,0 +1,30 @@
+<!-- The bridge the engine loads. Compiled against the engine's own libraries: dotnet build -p:Engine=<folder with the libraries from the engine APK> -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework><LangVersion>9</LangVersion>
+    <AssemblyName>Unidroid.Compat.EngineBridge</AssemblyName><RootNamespace />
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems><GenerateAssemblyInfo>false</GenerateAssemblyInfo><GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <NoStdLib>true</NoStdLib><DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences><NoCompilerStandardLib>true</NoCompilerStandardLib>
+    <DebugType>none</DebugType><Optimize>true</Optimize><AllowUnsafeBlocks>true</AllowUnsafeBlocks><Deterministic>true</Deterministic><NoWarn>CS1701;CS1702;CS8632;NU1701</NoWarn>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="EngineBridge.cs;EngineBridgeModule.cs;GameStart.cs;PcGame.cs;PcNames.cs;PcMemory.cs;NewerUnity.cs;NewElements.cs;NewRenderer.cs;PcNative.cs;PcResources.cs;PcEncodings.cs;NewPainter.cs;PcScripts.cs;PcStructs.cs;PcWays.cs;PcWatch.cs;PcLow.cs" />
+    <Compile Include="PcRead.cs;PcKeys.cs;PcInherited.cs;PcMonitor.cs;PcVideo.cs;PcFonts.cs;PcAnsi.cs;PcLoops.cs" />
+    <Reference Include="mscorlib;System;System.Core;Mono.Cecil;UnityEngine.CoreModule;UnityEngine.AnimationModule;UnityEngine.AssetBundleModule;UnityEngine.PhysicsModule;UnityEngine.Physics2DModule;UnityEngine.TextCoreFontEngineModule;UnityEngine.TextRenderingModule;UnityEngine.UIElementsModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.InputLegacyModule;UnityEngine.VideoModule;UnityEngine.TerrainModule;UnityEngine.AndroidJNIModule;Unidroid.Runtime"><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="pc-input/PcInput.csproj"><ReferenceOutputAssembly>false</ReferenceOutputAssembly></ProjectReference></ItemGroup>
+  <!-- the DLL just built goes inside this one, as text: the engine has no resources for DLLs it loads itself -->
+  <UsingTask TaskName="AsText" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup><Dll ParameterType="System.String" Required="true" /><To ParameterType="System.String" Required="true" /></ParameterGroup>
+    <Task><Code Type="Fragment" Language="cs"><![CDATA[
+      System.IO.File.WriteAllText(To, "namespace Unidroid.Compat.EngineBridge { static class PcInputDll { public const string Text = \"" + System.Convert.ToBase64String(System.IO.File.ReadAllBytes(Dll)) + "\"; } }");
+    ]]></Code></Task>
+  </UsingTask>
+  <Target Name="PcInput" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
+    <MSBuild Projects="pc-input/PcInput.csproj" Targets="GetTargetPath"><Output TaskParameter="TargetOutputs" PropertyName="PcInputDll" /></MSBuild>
+    <AsText Dll="$(PcInputDll)" To="$(IntermediateOutputPath)PcInputDll.cs" />
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)PcInputDll.cs" /></ItemGroup>
+  </Target>
+  <PropertyGroup><AssemblySearchPaths>$(Engine)</AssemblySearchPaths></PropertyGroup>
+</Project>

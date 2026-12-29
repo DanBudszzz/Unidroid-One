@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later put the icon on a screen of their own first. Only its ground is wanted: the sign is drawn right after. -->
+    <style name="Theme.Unidroid.Start" parent="Theme.Unidroid">
+        <item name="android:windowBackground">@color/splash</item>
+        <item name="android:windowSplashScreenBackground">@color/splash</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

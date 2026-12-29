@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="field">#FFFFCB1F</color>
+    <color name="on_field">#FF1C1703</color>
+    <color name="ground">#FF14181D</color>
+    <color name="surface">#FF1E242B</color>
+    <color name="text">#FFEDF1F5</color>
+    <color name="muted">#FFA5AFBA</color>
+    <color name="outline">#FF3A434D</color>
+    <color name="tonal">#FF2A323B</color>
+    <color name="ink">#FFEDF1F5</color>
+    <color name="on_ink">#FF14181D</color>
+    <color name="ok">#FF6FD69C</color>
+    <color name="warn">#FFF3B95F</color>
+    <color name="bad">#FFFFB4AB</color>
+    <!-- The first thing seen when the app opens. At night it is the dark one, so that it doesn't light up a room. -->
+    <color name="splash">#FF14181D</color>
+    <color name="on_splash">#FFFFCB1F</color>
+</resources>

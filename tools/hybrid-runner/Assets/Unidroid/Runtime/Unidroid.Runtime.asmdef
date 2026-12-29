@@ -1,0 +1,7 @@
+{
+  "name": "Unidroid.Runtime",
+  "references": [],
+  "overrideReferences": true,
+  "precompiledReferences": ["UnityEngine.UI.dll", "MoonSharp.Interpreter.dll", "Mono.Cecil.dll"],
+  "autoReferenced": true
+}

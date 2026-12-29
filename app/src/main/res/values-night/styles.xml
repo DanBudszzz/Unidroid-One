@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Unidroid" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:colorPrimary">@color/ground</item>
+        <item name="android:colorPrimaryDark">@color/ground</item>
+        <item name="android:colorControlHighlight">#33FFFFFF</item>
+        <item name="android:colorControlActivated">@color/ink</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowActivityTransitions">false</item>
+        <item name="android:textColorHighlight">#66FFCB1F</item>
+        <item name="android:alertDialogTheme">@style/Theme.Unidroid.Dialog</item>
+    </style>
+    <style name="Theme.Unidroid.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:colorControlActivated">@color/ink</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:windowBackground">@drawable/dialog</item>
+        <item name="android:buttonBarButtonStyle">@style/DialogButton</item>
+    </style>
+</resources>

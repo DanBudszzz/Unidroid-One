@@ -1,0 +1,14 @@
+<!-- Loaded by the bridge for games that have Unity's Input System package; it goes into the bridge's own DLL. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework><LangVersion>9</LangVersion><AssemblyName>Unidroid.Compat.PcInput</AssemblyName><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo><GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute><NoStdLib>true</NoStdLib><DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences><NoCompilerStandardLib>true</NoCompilerStandardLib>
+    <DebugType>none</DebugType><Optimize>true</Optimize><AllowUnsafeBlocks>true</AllowUnsafeBlocks><Deterministic>true</Deterministic><NoWarn>CS1701;CS1702</NoWarn><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="PcInput.cs" />
+    <Reference Include="mscorlib;UnityEngine.CoreModule;UnityEngine.InputLegacyModule"><Private>false</Private></Reference>
+    <ProjectReference Include="names/Unity.InputSystem.csproj"><Private>false</Private></ProjectReference>
+  </ItemGroup>
+  <PropertyGroup><AssemblySearchPaths>$(Engine)</AssemblySearchPaths></PropertyGroup>
+</Project>

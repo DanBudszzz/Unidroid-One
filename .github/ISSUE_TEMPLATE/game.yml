@@ -1,0 +1,19 @@
+name: A game doesn't work
+description: It stops, looks wrong, is silent or slow.
+labels: [game]
+body:
+  - type: input
+    id: game
+    attributes: { label: Which game?, placeholder: Name and where it can be found }
+    validations: { required: true }
+  - type: dropdown
+    id: what
+    attributes: { label: What happens?, options: [It doesn't start, It stops while playing, The picture is wrong or black, Something is missing, No sound, It is slow, Keys or touch don't work, Something else] }
+    validations: { required: true }
+  - type: textarea
+    id: more
+    attributes: { label: What did you see?, description: Attach the ZIP from Downloads › Unidroid reports. Please no game files. }
+    validations: { required: true }
+  - type: input
+    id: phone
+    attributes: { label: Phone and Unidroid version, placeholder: "Redmi Note 12, Alpha 44, fix 1" }

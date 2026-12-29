@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework><LangVersion>9</LangVersion><AssemblyName>Unity.InputSystem</AssemblyName><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo><GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute><NoStdLib>true</NoStdLib><DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences><NoCompilerStandardLib>true</NoCompilerStandardLib>
+    <DebugType>none</DebugType><Deterministic>true</Deterministic><NoWarn>CS0067;CS1701;CS1702</NoWarn><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="InputSystemNames.cs" /><Reference Include="mscorlib;UnityEngine.CoreModule"><Private>false</Private></Reference></ItemGroup>
+  <PropertyGroup><AssemblySearchPaths>$(Engine)</AssemblySearchPaths></PropertyGroup>
+</Project>

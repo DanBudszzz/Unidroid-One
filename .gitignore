@@ -1,0 +1,54 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+tools/runtime-template/Library/
+tools/runtime-template/Temp/
+tools/runtime-template/Logs/
+tools/runtime-template/Builds/
+tools/runtime-template/UserSettings/
+app/src/full/assets/runtimes/*.apk
+tools/recomp/tests/build*/
+__pycache__/
+tools/recomp/.venv/
+tools/recomp/recomp-report.txt
+_managed/
+tools/hybrid-runner/Assets/Plugins/*.dll
+tools/hybrid-runner/Library/
+tools/hybrid-runner/Temp/
+tools/hybrid-runner/build/
+tools/hybrid-runner/HybridCLRData/
+tools/hybrid-runner/Assets/HybridCLRGenerate/
+
+# game runner: the game's DLLs are copied in by the workflow and must never be committed
+tools/hybrid-runner/Assets/Game/
+tools/hybrid-runner/_tmp/
+tools/hybrid-runner/_managed/
+_managed/
+tools/hybrid-runner/Assets/Unidroid/Generated/
+tools/hybrid-runner/Library/
+tools/hybrid-runner/Temp/
+tools/hybrid-runner/Logs/
+tools/hybrid-runner/Assets/StreamingAssets/
+tools/hybrid-runner/Assets/_ref/
+tools/hybrid-runner/Assets/_unidroid_scripts/
+tools/hybrid-runner/Assets/Resources/PostProcessing/
+tools/hybrid-runner/Library-*/
+tools/hybrid-runner/ProjectSettings-*/
+# version runner build output (generated)
+tools/hybrid-runner/Assets/Resources/unidroid-aot/
+tools/hybrid-runner/Assets/Resources/unidroid-aot.meta
+tools/hybrid-runner/Assets/Unidroid/VersionLink/
+tools/hybrid-runner/Assets/Unidroid/VersionLink.meta
+tools/hybrid-runner/Assets/Resources/unidroid-hooks.txt*
+tools/hybrid-runner/Assets/csc.rsp*
+
+# Local editor credentials, caches, and development proxy
+.vscode/
+.kotlin/
+astra_proxy.cjs
+# the built-in engine (fetched when building, see docs/BUILDING.md)
+app/src/main/assets/engine/*.apk

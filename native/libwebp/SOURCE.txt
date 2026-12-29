@@ -1,0 +1,3 @@
+libwebp 1.5.0, https://github.com/webmproject/libwebp/archive/refs/tags/v1.5.0.tar.gz
+sha256 668c9aba45565e24c27e17f7aaf7060a399f7f31dba6c97a044e1feacb930f37
+Only src/ and sharpyuv/, unchanged. BSD 3-clause, see COPYING and PATENTS.

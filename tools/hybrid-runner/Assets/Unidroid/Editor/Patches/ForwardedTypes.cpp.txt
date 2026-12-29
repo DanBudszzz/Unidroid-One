@@ -1,0 +1,77 @@
+    // Unidroid: resolve exported forwarders to their real type handles (v1).
+    Il2CppMetadataTypeHandle InterpreterImage::GetAssemblyExportedTypeHandleFromRawIndex(AssemblyTypeIndex index)
+    {
+        const uint32_t count = _rawImage->GetTableRowNum(TableType::EXPORTEDTYPE);
+        if (index < 0 || static_cast<uint32_t>(index) >= count)
+        {
+            RaiseBadImageException("Invalid forwarded type metadata: exported index");
+            return nullptr;
+        }
+
+        std::vector<TbExportedType> nested;
+        uint32_t rowIndex = static_cast<uint32_t>(index) + 1;
+        uint32_t remaining = count;
+        Il2CppClass* klass = nullptr;
+        for (;;)
+        {
+            // A nested exported type points to another ExportedType row. Bound
+            // traversal by the row count so malformed cycles cannot recurse.
+            if (rowIndex == 0 || rowIndex > count || remaining-- == 0)
+            {
+                RaiseBadImageException("Invalid forwarded type metadata: nested chain");
+                return nullptr;
+            }
+            TbExportedType row = _rawImage->ReadExportedType(rowIndex);
+            const uint32_t tag = row.implementation & 3;
+            const uint32_t target = row.implementation >> 2;
+            if (tag == 2) // Implementation: ExportedType (nested type)
+            {
+                nested.push_back(row);
+                rowIndex = target;
+                continue;
+            }
+            if (tag != 1) // File-based multi-module assemblies remain unsupported.
+            {
+                RaiseNotSupportedException("exported types from multi-module assemblies");
+                return nullptr;
+            }
+            if (!(row.flags & TYPE_ATTRIBUTE_FORWARDER) || target == 0
+                || target > _rawImage->GetTableRowNum(TableType::ASSEMBLYREF))
+            {
+                RaiseBadImageException("Invalid forwarded type metadata: assembly reference");
+                return nullptr;
+            }
+            const Il2CppType* type = GetIl2CppType(target, row.typeNamespace, row.typeName, true);
+            klass = il2cpp::vm::Class::FromIl2CppType(type);
+            break;
+        }
+
+        for (auto it = nested.rbegin(); it != nested.rend(); ++it)
+        {
+            const char* name = _rawImage->GetStringFromRawIndex(it->typeName);
+            void* cursor = nullptr;
+            Il2CppClass* match = nullptr;
+            while (Il2CppClass* candidate = il2cpp::vm::Class::GetNestedTypes(klass, &cursor))
+            {
+                if (std::strcmp(candidate->name, name) == 0)
+                {
+                    match = candidate;
+                    break;
+                }
+            }
+            if (!match)
+            {
+                RaiseBadImageException("Invalid forwarded type metadata: missing nested type");
+                return nullptr;
+            }
+            klass = match;
+        }
+        if (!klass || !klass->typeMetadataHandle)
+        {
+            RaiseBadImageException("Invalid forwarded type metadata: missing target handle");
+            return nullptr;
+        }
+        // Preserve type identity: return the destination's handle, never a
+        // fabricated definition in this assembly or an AOT-table index.
+        return klass->typeMetadataHandle;
+    }

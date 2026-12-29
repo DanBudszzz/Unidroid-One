@@ -1,0 +1,4 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A U whose right side is cut off at the slant of the title cards. -->
+    <path android:fillColor="#FF1C1703" android:pathData="M34,30h12v27a8,8 0 0,0 16,0v-22l12,-5v27a20,20 0 0,1 -40,0z" />
+</vector>
