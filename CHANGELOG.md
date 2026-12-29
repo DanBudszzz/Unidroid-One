@@ -14,6 +14,9 @@
 **Repaired**
 - Games with one of Unity's newer render pipelines sometimes came up with parts missing, about one start in ten of the game where it was found. The cause was a table of the engine's that mixed up objects.
 
+- Games with certain text fonts could not be made ready on Android 14 and older.
+- A game that was updated in its folder to another Unity version is simply made ready again.
+
 **Around the game**
 - Games are added from RAR and 7z files too, also in several parts.
 - Saves are copied after each time you play, can be put back, and can be brought in from a PC.

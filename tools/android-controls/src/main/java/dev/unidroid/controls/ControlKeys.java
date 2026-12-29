@@ -3,7 +3,6 @@ package dev.unidroid.controls;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -62,7 +61,11 @@ public final class ControlKeys {
 
     /** What a game listens to, as the engine bridge wrote it down (PcHeard): the usual ones first, then in the order it asked; empty as long as nobody knows. */
     public static List<String> heard(File list) {
-        try { return list.isFile() && list.length() < 20000 ? heard(new String(Files.readAllBytes(list.toPath()), StandardCharsets.UTF_8)) : Collections.emptyList(); }
+        if (!list.isFile() || list.length() >= 20000) return Collections.emptyList();
+        try (java.io.InputStream in = new java.io.FileInputStream(list)) {
+            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream(); byte[] b = new byte[4096]; for (int n; (n = in.read(b)) > 0; ) all.write(b, 0, n);
+            return heard(new String(all.toByteArray(), StandardCharsets.UTF_8));
+        }
         catch (IOException | RuntimeException e) { return Collections.emptyList(); }
     }
     public static List<String> heard(String list) {

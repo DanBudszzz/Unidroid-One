@@ -122,7 +122,7 @@ object DataUpgrade {
     private fun fontSizes(t: List<TreeNode>): Map<Int, String> {
         val found = LinkedHashMap<Int, String>(); val above = ArrayList<TreeNode>()
         for ((i, n) in t.withIndex()) {
-            while (above.isNotEmpty() && above.last().level >= n.level) above.removeLast()
+            while (above.isNotEmpty() && above.last().level >= n.level) above.removeAt(above.size - 1)   // removeLast() of an ArrayList is only there since Android 15
             if (n.name == "m_PointSize" && n.type == "float" && above.lastOrNull()?.type == "FaceInfo" && above.none { it.type == "Array" }) found[i] = (above.drop(1) + n).joinToString("/") { it.name }
             above += n
         }

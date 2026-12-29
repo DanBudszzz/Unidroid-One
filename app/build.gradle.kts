@@ -60,8 +60,9 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
-    lint {
-        abortOnError = false
+    lint {   // functions that the oldest Android this app is for doesn't have
+        checkOnly += "NewApi"
+        abortOnError = true
     }
 }
 
