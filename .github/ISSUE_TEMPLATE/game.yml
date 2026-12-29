@@ -10,9 +10,13 @@ body:
     id: what
     attributes: { label: What happens?, options: [It doesn't start, It stops while playing, The picture is wrong or black, Something is missing, No sound, It is slow, Keys or touch don't work, Something else] }
     validations: { required: true }
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** The ZIP from the app shows your phone's model, the folder the game is in and usually a picture of the last scene. It may also name other games you opened in Unidroid. There are no game files and no saves in it. If you'd rather not show that, leave it out and describe what you saw.
   - type: textarea
     id: more
-    attributes: { label: What did you see?, description: Attach the ZIP from Downloads › Unidroid reports. Please no game files. }
+    attributes: { label: What did you see?, description: "If you can, attach the ZIP from Downloads › Unidroid reports. Please no game files." }
     validations: { required: true }
   - type: input
     id: phone

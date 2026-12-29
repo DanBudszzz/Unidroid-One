@@ -39,10 +39,16 @@ emulation, no engine to pick and nothing else to install: the game's own C# code
 
 Which games were tried, and how far: [docs/TESTED-GAMES.md](docs/TESTED-GAMES.md).
 
-## Something doesn't work?
+## Did your game run?
 
-When a game goes wrong, the app puts a report with a picture into *Downloads › Unidroid reports*. Nothing is ever sent by itself.
-[Open an issue](../../issues/new/choose) and attach it.
+Both answers help, and [there is a form for each](../../issues/new/choose).
+
+- **It works.** Say how far you got and on which phone. After a check it goes into the list above, marked as reported by a player.
+  Phones with a Mali chip or from MediaTek are especially welcome: none has been tested here yet.
+- **It doesn't.** The app puts a report with a picture into *Downloads › Unidroid reports*. Attach it. Nothing is ever sent by itself.
+
+Issues are public. A report shows your phone's model, the folder the game is in and usually a picture of the last scene, and it may
+name other games you opened in Unidroid. There are no game files and no saves in it.
 
 ## Building
 

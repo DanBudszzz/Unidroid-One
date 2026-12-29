@@ -2,6 +2,8 @@
 
 167 of 171 games ran on the engine inside Unidroid. Each was started for real, off-screen on a phone, and most of them only for their first minutes. The latest run of each game counts.
 
+Did one of yours run that isn't here, or further than it says? [Tell others.](../../../issues/new?template=game-works.yml)
+
 ## Played into the game (63)
 
 | Game | Unity | Note |

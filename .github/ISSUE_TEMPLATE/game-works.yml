@@ -1,0 +1,33 @@
+name: A game works
+description: Say how far you got and on which phone, so others know it runs.
+labels: [works]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! After a check your report goes into the [list of tested games](https://github.com/DanBudszzz/Unidroid-One/blob/main/docs/TESTED-GAMES.md), marked as reported by a player. A report from the app isn't needed here, and this page is public.
+  - type: input
+    id: game
+    attributes: { label: Which game?, placeholder: Name and where it can be found }
+    validations: { required: true }
+  - type: dropdown
+    id: far
+    attributes: { label: How far did you get?, options: [To the menu or the first screens, Into the story or the game, To the end] }
+    validations: { required: true }
+  - type: input
+    id: phone
+    attributes: { label: Which phone?, description: The model is enough., placeholder: Redmi Note 12 }
+    validations: { required: true }
+  - type: dropdown
+    id: lowend
+    attributes: { label: Was low-end mode on?, description: "The game's page in the app says so.", options: ["On", "Off", "I don't know"] }
+    validations: { required: true }
+  - type: textarea
+    id: gaps
+    attributes: { label: Is anything not as on a PC?, description: "Missing sound, wrong colours, slow scenes. Leave it empty if all is well." }
+  - type: input
+    id: unity
+    attributes: { label: Unity version of the game, description: "The game's page in the app shows it.", placeholder: "2021.3" }
+  - type: input
+    id: version
+    attributes: { label: Unidroid version, placeholder: "Alpha 44, fix 1" }
